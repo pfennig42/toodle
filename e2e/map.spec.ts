@@ -49,7 +49,7 @@ test('the folded map shows the event and the chosen places; a click adds one', a
 	await page.goto(`/e/${slug}`);
 	await ready(page);
 	const leg = page.getByRole('group', { name: 'Anreise', exact: true });
-	await leg.getByRole('radio', { name: /Gemeinsam fahren/ }).click();
+	await leg.getByRole('radio', { name: /Fahrgemeinschaft/ }).click();
 	await leg.getByRole('radio', { name: /Suche Mitfahrt/ }).click();
 
 	// folded by default

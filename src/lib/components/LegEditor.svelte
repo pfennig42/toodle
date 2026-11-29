@@ -41,7 +41,7 @@
 	const looking = $derived(leg.mode === 'seeking' || leg.mode === 'transit');
 
 	/*
-	 * A small decision tree: first "coordinate a ride?" – only then how. "Egal" = undecided.
+	 * A small decision tree: first "coordinate a ride?" – only then how. "I'll get there myself" = undecided.
 	 * The local flag keeps the second question open until a mode is picked.
 	 */
 	let wantsRide = $state(false);
@@ -302,8 +302,9 @@
 				class="mode"
 				onclick={() => setCoordinate(yes)}
 			>
-				<span aria-hidden="true">{yes ? '🤝' : '🤷'}</span>
+				<span aria-hidden="true">{yes ? '🤝' : '👍'}</span>
 				{yes ? m.travel_coordinate() : m.travel_dont_care()}
+				<small class="hint">{yes ? m.travel_coordinate_hint() : m.travel_dont_care_hint()}</small>
 			</button>
 		{/each}
 	</div>
@@ -531,6 +532,12 @@
 	.mode span {
 		font-size: 1.3rem;
 		line-height: 1;
+	}
+
+	.mode .hint {
+		font-size: 0.8rem;
+		font-weight: 400;
+		color: var(--text-muted);
 	}
 
 	.mode[aria-checked='true'] {

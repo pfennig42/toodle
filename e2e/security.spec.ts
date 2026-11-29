@@ -51,7 +51,7 @@ test('the strict policy blocks nothing the app needs (registration with map)', a
 	await page.goto(`/e/${slug}`);
 	await ready(page);
 	const leg = page.getByRole('group', { name: 'Anreise', exact: true });
-	await leg.getByRole('radio', { name: /Gemeinsam fahren/ }).click();
+	await leg.getByRole('radio', { name: /Fahrgemeinschaft/ }).click();
 	await leg.getByRole('radio', { name: /Suche Mitfahrt/ }).click();
 	await leg.getByText('Auf der Karte zeigen').click();
 	await expect(leg.locator('.leaflet-container .toodle-pin.event')).toHaveCount(1);

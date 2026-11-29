@@ -3,6 +3,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import { utcToZoned } from '#lib/datetime.js';
 import { COMMENT_MAX, type LegInput, type TravelInput } from '#lib/registration.js';
+import { isBlankContact } from '#lib/contacts.js';
 import { db } from '#lib/server/db/index.js';
 import {
 	eventOrganizer,
@@ -308,8 +309,9 @@ export const actions: Actions = {
 
 		// optional contact option, asked in the form when the person has none yet
 		const contactValue = String(form.get('value') ?? '').trim();
-		const contact = contactValue ? parseContact(form) : null;
-		const contactError = !!contactValue && !contact;
+		const filled = !isBlankContact(contactValue);
+		const contact = filled ? parseContact(form) : null;
+		const contactError = filled && !contact;
 
 		if ((answers && !answers.ok) || !travel.ok || contactError || (guest && !guest.ok)) {
 			return fail(400, {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeContact, normalizeContactLabel } from './contacts';
+import { isBlankContact, normalizeContact, normalizeContactLabel, PHONE_PREFIX } from './contacts';
 
 describe('normalizeContact', () => {
 	it('cleans phone numbers', () => {
@@ -37,5 +37,15 @@ describe('normalizeContact', () => {
 	it('validates email', () => {
 		expect(normalizeContact('email', 'Anna@Example.org')).toBe('anna@example.org');
 		expect(normalizeContact('email', 'nope')).toBeNull();
+	});
+});
+
+describe('isBlankContact', () => {
+	it('treats the untouched country-code prefill as empty', () => {
+		expect(isBlankContact('')).toBe(true);
+		expect(isBlankContact(PHONE_PREFIX)).toBe(true);
+		expect(isBlankContact(' +352 ')).toBe(true);
+		expect(isBlankContact('+49 170')).toBe(false);
+		expect(isBlankContact('anna.42')).toBe(false);
 	});
 });

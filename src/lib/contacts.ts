@@ -6,6 +6,13 @@ export type ContactOption = { kind: ContactKind; value: string; label?: string |
 
 export const CONTACT_LABEL_MAX = 30;
 
+/** Phone numbers are prefilled with this country code (numbers must be international). */
+export const PHONE_PREFIX = '+49 ';
+export const isPhoneKind = (kind: string) =>
+	kind === 'phone' || kind === 'whatsapp' || kind === 'signal';
+/** Empty, or just a country code left from the prefill – counts as "nothing entered". */
+export const isBlankContact = (raw: string) => /^(\+\d{0,3})?$/.test(raw.trim());
+
 /** Name of the service for "other" (e.g. "Threema", "Matrix") – required there, null if invalid. */
 export function normalizeContactLabel(raw: string): string | null {
 	const label = raw.trim().replace(/\s+/g, ' ');
