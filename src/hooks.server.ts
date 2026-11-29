@@ -1,6 +1,7 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { redirect } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
+import { ORIGIN } from '$app/env/private';
 import { eq } from 'drizzle-orm';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
@@ -14,6 +15,12 @@ import { parseTheme, THEME_COOKIE } from '#lib/theme/index.js';
 import { isCsrfForbidden } from '#lib/server/csrf.js';
 
 export const init: ServerInit = async () => {
+	if (!import.meta.env.DEV && /^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(ORIGIN)) {
+		console.warn(
+			`[config] ORIGIN is ${ORIGIN} – behind a public domain every form will be refused (403). ` +
+				'Set ORIGIN to the public URL, e.g. https://toodle.lu.'
+		);
+	}
 	// before the migrations: an update that goes wrong can be undone
 	await backupNow('before start');
 	runMigrations();
@@ -49,6 +56,11 @@ const handleTheme: Handle = ({ event, resolve }) => {
 const handleCsrf: Handle = ({ event, resolve }) => {
 	if (isCsrfForbidden(event.request, event.url)) {
 		const message = `Cross-site ${event.request.method} form submissions are forbidden`;
+		// logged so a wrong ORIGIN (every form refused) shows up in the container logs
+		console.warn(
+			`[csrf] refused ${event.request.method} ${event.url.pathname}: ` +
+				`Origin ${event.request.headers.get('origin') ?? '(none)'}, expected ${event.url.origin}`
+		);
 		return event.request.headers.get('accept') === 'application/json'
 			? Response.json({ message }, { status: 403 })
 			: new Response(message, { status: 403 });
