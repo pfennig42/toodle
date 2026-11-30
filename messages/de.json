@@ -262,7 +262,7 @@
 	"travel_coordinate_question": "Möchtest du eine Fahrgemeinschaft?",
 	"travel_coordinate": "Fahrgemeinschaft",
 	"travel_coordinate_hint": "Ich nehme Leute mit oder suche eine Mitfahrt",
-	"travel_dont_care": "Ich komme selbst hin",
+	"travel_dont_care": "Komme selbst hin",
 	"travel_dont_care_hint": "Keine Mitfahrt nötig",
 	"travel_intro": "Damit ihr euch für Mitfahrten absprechen könnt. Andere Teilnehmende sehen nur Ort bzw. Stadtteil, nie deine Adresse.",
 	"travel_visibility_public": "Deine Fahrt sehen alle Angemeldeten.",
@@ -590,7 +590,7 @@
 	"travel_add_note": "+ Notiz",
 	"travel_change": "ändern",
 	"travel_change_day": "Tag ändern",
-	"pickup_add_more": "weiterer Ort (z. B. Bahnhof)",
+	"pickup_add_more": "weiterer Ort",
 	"pickup_add_times": "+ Uhrzeit",
 	"travel_return_same": "Rückfahrt genauso",
 	"travel_return_change": "anders zurück?",
@@ -791,5 +791,7 @@
 	"registration_edit_days_hint": "Kannst du doch nicht oder bist dir unsicher? Stell die Tage auf ? oder ✗.",
 	"show_more": "mehr lesen",
 	"show_less": "weniger",
-	"attendees_all_days": "alle Tage"
+	"attendees_all_days": "alle Tage",
+	"map_show_short": "Karte",
+	"map_hide_short": "Karte zu"
 }

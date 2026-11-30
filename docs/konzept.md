@@ -92,6 +92,9 @@ stehen sie ganz am Ende des Formulars.
 > gewählten Orte nummeriert; ein Klick in die Karte sucht die Adresse dort (Photon `/reverse`) und fügt sie als
 > weiteren Abholort bzw. als Startort hinzu. Kacheln laufen über `/api/tiles` (`TILE_URL`, Cache im Speicher), damit
 > die IP-Adressen der Gäste nicht beim Kachel-Server landen.
+> Kompakter (Dez. 2026): die erste Frage ist ein kleiner Umschalter („Fahrgemeinschaft | Komme selbst hin“, die
+> Erklärung als Tooltip), die Wahl darunter einzeilige Kacheln. Tag · „+ Uhrzeit“ · „+ Notiz“ · „+ weiterer Ort“ ·
+> „Karte“ stehen zusammen in einer Zeile; kein Rahmen mehr um die Details.
 
 Erfasst Hin- und Rückfahrt getrennt. Pro Richtung:
 

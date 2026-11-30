@@ -590,7 +590,7 @@
 	"travel_add_note": "+ Note",
 	"travel_change": "change",
 	"travel_change_day": "Change day",
-	"pickup_add_more": "another place (e.g. a station)",
+	"pickup_add_more": "another place",
 	"pickup_add_times": "+ Time",
 	"travel_return_same": "Same way back",
 	"travel_return_change": "different way back?",
@@ -791,5 +791,7 @@
 	"registration_edit_days_hint": "Can't make it after all, or not sure? Set the days to ? or ✗.",
 	"show_more": "read more",
 	"show_less": "less",
-	"attendees_all_days": "all days"
+	"attendees_all_days": "all days",
+	"map_show_short": "Map",
+	"map_hide_short": "Hide map"
 }

@@ -53,7 +53,7 @@ test('the folded map shows the event and the chosen places; a click adds one', a
 	await leg.getByRole('radio', { name: /Suche Mitfahrt/ }).click();
 
 	// folded by default
-	const toggle = leg.getByText('Auf der Karte zeigen');
+	const toggle = leg.getByRole('button', { name: 'Karte', exact: true });
 	await expect(toggle).toBeVisible();
 	await expect(leg.locator('.leaflet-container')).toHaveCount(0);
 

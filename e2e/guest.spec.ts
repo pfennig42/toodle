@@ -39,7 +39,7 @@ const uniqueEmail = (who: string) => `${who}.${Date.now()}.${test.info().project
 async function answerQuestions(page: Page) {
 	await page
 		.getByRole('group', { name: 'Anreise', exact: true })
-		.getByRole('radio', { name: /Ich komme selbst hin/ })
+		.getByRole('radio', { name: /Komme selbst hin/ })
 		.click();
 	await page.getByRole('radio', { name: 'Alles' }).check();
 }

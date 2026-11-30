@@ -16,7 +16,9 @@
 		spots,
 		onpick,
 		hint,
-		canPick = true
+		canPick = true,
+		open = $bindable(false),
+		toggle = true
 	}: {
 		event: Spot | null;
 		spots: Spot[];
@@ -24,9 +26,11 @@
 		/** What a click does, e.g. "Tap the map to add a place." */
 		hint: string;
 		canPick?: boolean;
+		open?: boolean;
+		/** false: no own „Auf der Karte zeigen“ – opened from outside (a link in a line of extras) */
+		toggle?: boolean;
 	} = $props();
 
-	let open = $state(false);
 	let el = $state<HTMLDivElement>();
 	let map = $state<LeafletMap>();
 	let layer: LayerGroup | undefined;
@@ -151,8 +155,7 @@
 	});
 </script>
 
-<details class="map" bind:open>
-	<summary><Icon name="pin" size={18} />{open ? m.map_hide() : m.map_show()}</summary>
+{#snippet body()}
 	<div class="canvas" bind:this={el}></div>
 	<p class="small muted hint" aria-live="polite">
 		{#if status === 'loading'}
@@ -166,7 +169,16 @@
 			· {hint}
 		{/if}
 	</p>
-</details>
+{/snippet}
+
+{#if toggle}
+	<details class="map" bind:open>
+		<summary><Icon name="pin" size={18} />{open ? m.map_hide() : m.map_show()}</summary>
+		{@render body()}
+	</details>
+{:else}
+	<div class="map" hidden={!open}>{@render body()}</div>
+{/if}
 
 <style>
 	.map summary {

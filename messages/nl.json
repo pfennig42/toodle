@@ -590,7 +590,7 @@
 	"travel_add_note": "+ Notitie",
 	"travel_change": "wijzigen",
 	"travel_change_day": "Dag wijzigen",
-	"pickup_add_more": "andere plek (bijv. een station)",
+	"pickup_add_more": "andere plek",
 	"pickup_add_times": "+ Tijd",
 	"travel_return_same": "Terug op dezelfde manier",
 	"travel_return_change": "anders terug?",
@@ -791,5 +791,7 @@
 	"registration_edit_days_hint": "Toch niet, of twijfel je? Zet de dagen op ? of ✗.",
 	"show_more": "meer lezen",
 	"show_less": "minder",
-	"attendees_all_days": "alle dagen"
+	"attendees_all_days": "alle dagen",
+	"map_show_short": "Kaart",
+	"map_hide_short": "Kaart dicht"
 }

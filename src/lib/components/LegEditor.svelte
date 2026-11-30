@@ -114,6 +114,7 @@
 	let showClock = $state(leg.time.length > 10);
 	let showNote = $state(!!leg.carNote);
 	let showPickupTimes = $state(leg.pickups.some((p) => !!p.time));
+	let mapOpen = $state(false);
 
 	function reveal(set: () => void, id: string) {
 		set();
@@ -187,8 +188,24 @@
 	);
 </script>
 
-<!-- The day comes prefilled from the event: a line of text – a date field only on request. -->
-{#snippet dayLine()}
+<!-- The day comes prefilled from the event: text in the line of extras – a date field only on
+     request (or when there is no day yet). -->
+{#snippet dayText()}
+	{#if day && !editDay}
+		<span class="day-text"
+			><Icon name="calendar" size={16} />{formatShortDate(day, locale)}
+			<button
+				type="button"
+				class="more"
+				aria-label={m.travel_change_day()}
+				onclick={() => reveal(() => (editDay = true), `day-${direction}`)}
+				>{m.travel_change()}</button
+			></span
+		>
+	{/if}
+{/snippet}
+
+{#snippet dayField()}
 	{#if editDay || !day}
 		<label class="field day">
 			<span>{m.travel_day()}</span>
@@ -198,23 +215,28 @@
 				bind:value={() => day, (v) => setWhen(v, drivesMaybe(leg.mode) ? clock : '')}
 			/>
 		</label>
-	{:else}
-		<p class="day-line">
-			<span class="day-text"><Icon name="calendar" size={18} />{formatShortDate(day, locale)}</span>
-			<button
-				type="button"
-				class="more"
-				aria-label={m.travel_change_day()}
-				onclick={() => reveal(() => (editDay = true), `day-${direction}`)}
-				>{m.travel_change()}</button
-			>
-		</p>
+	{/if}
+{/snippet}
+
+{#snippet mapLink()}
+	{#if venue || spots.length}
+		<button type="button" class="more" aria-expanded={mapOpen} onclick={() => (mapOpen = !mapOpen)}
+			><Icon name="pin" size={16} />{mapOpen ? m.map_hide_short() : m.map_show_short()}</button
+		>
 	{/if}
 {/snippet}
 
 {#snippet mapBox(hint: string, canPick = true)}
 	{#if venue || spots.length}
-		<LegMap event={venue} {spots} onpick={pickOnMap} {hint} {canPick} />
+		<LegMap
+			event={venue}
+			{spots}
+			onpick={pickOnMap}
+			{hint}
+			{canPick}
+			toggle={false}
+			bind:open={mapOpen}
+		/>
 	{/if}
 {/snippet}
 
@@ -243,9 +265,30 @@
 	{#if leg.place?.kind === 'custom'}
 		<AddressSearch id="place-{direction}" bind:value={leg.place.point} hiddenInputs={false} />
 	{/if}
-	{@render mapBox(m.map_hint_start())}
 
-	{@render dayLine()}
+	<!-- one quiet line: day · + time · + note · map -->
+	<div class="extras">
+		{@render dayText()}
+		{#if !showClock}
+			<button
+				type="button"
+				class="more"
+				onclick={() => reveal(() => (showClock = true), `clock-${direction}`)}
+				>{m.event_add_time()}</button
+			>
+		{/if}
+		{#if !showNote}
+			<button
+				type="button"
+				class="more"
+				onclick={() => reveal(() => (showNote = true), `note-${direction}`)}
+				>{m.travel_add_note()}</button
+			>
+		{/if}
+		{@render mapLink()}
+	</div>
+	{@render mapBox(m.map_hint_start())}
+	{@render dayField()}
 	{#if showClock}
 		<label class="field clock">
 			<span>{isTo ? m.travel_time_to() : m.travel_time_from()}</span>
@@ -268,43 +311,23 @@
 			/>
 		</label>
 	{/if}
-	{#if !showClock || !showNote}
-		<div class="extras">
-			{#if !showClock}
-				<button
-					type="button"
-					class="more"
-					onclick={() => reveal(() => (showClock = true), `clock-${direction}`)}
-					>{m.event_add_time()}</button
-				>
-			{/if}
-			{#if !showNote}
-				<button
-					type="button"
-					class="more"
-					onclick={() => reveal(() => (showNote = true), `note-${direction}`)}
-					>{m.travel_add_note()}</button
-				>
-			{/if}
-		</div>
-	{/if}
 {/snippet}
 
 <fieldset class="leg" aria-describedby={errorText ? `leg-error-${direction}` : undefined}>
 	<legend>{isTo ? m.travel_to() : m.travel_from()}</legend>
 
-	<div class="modes" role="radiogroup" aria-label={m.travel_coordinate_question()}>
+	<!-- first: together or on your own – a small toggle; the hint is in the tooltip -->
+	<div class="toggle" role="radiogroup" aria-label={m.travel_coordinate_question()}>
 		{#each [true, false] as yes (yes)}
 			<button
 				type="button"
 				role="radio"
 				aria-checked={yes ? coordinate : leg.mode === 'undecided'}
-				class="mode"
+				title={yes ? m.travel_coordinate_hint() : m.travel_dont_care_hint()}
 				onclick={() => setCoordinate(yes)}
 			>
 				<span aria-hidden="true">{yes ? '🤝' : '👍'}</span>
 				{yes ? m.travel_coordinate() : m.travel_dont_care()}
-				<small class="hint">{yes ? m.travel_coordinate_hint() : m.travel_dont_care_hint()}</small>
 			</button>
 		{/each}
 	</div>
@@ -409,8 +432,18 @@
 						{/if}
 					</div>
 				{/each}
-				{#if leg.pickups.length < MAX_PICKUPS}
-					<div class="extras">
+				<!-- one quiet line: day · + times · + more places · map -->
+				<div class="extras">
+					{@render dayText()}
+					{#if !showPickupTimes}
+						<button
+							type="button"
+							class="more"
+							onclick={() => reveal(() => (showPickupTimes = true), `pickup-time-${direction}-0`)}
+							>{m.pickup_add_times()}</button
+						>
+					{/if}
+					{#if leg.pickups.length < MAX_PICKUPS}
 						{#each unusedSaved as sp (sp.id)}
 							<button
 								type="button"
@@ -428,22 +461,12 @@
 									`pickup-${direction}-${leg.pickups.length}`
 								)}>+ {leg.pickups.length ? m.pickup_add_more() : m.pickup_add_search()}</button
 						>
-					</div>
-				{/if}
+					{/if}
+					{@render mapLink()}
+				</div>
 				{@render mapBox(pickupsFull ? m.map_full() : m.map_hint_pickup(), !pickupsFull)}
 			</div>
-
-			{@render dayLine()}
-			{#if !showPickupTimes}
-				<div class="extras">
-					<button
-						type="button"
-						class="more"
-						onclick={() => reveal(() => (showPickupTimes = true), `pickup-time-${direction}-0`)}
-						>{m.pickup_add_times()}</button
-					>
-				</div>
-			{/if}
+			{@render dayField()}
 		</div>
 	{/if}
 </fieldset>
@@ -453,13 +476,16 @@
 	.extras {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0 var(--space-4);
 		margin-top: calc(-1 * var(--space-2));
+		font-size: 0.95rem;
 	}
 
 	.more {
 		display: inline-flex;
 		align-items: center;
+		gap: var(--space-1);
 		min-height: var(--touch);
 		padding: 0;
 		border: 0;
@@ -468,14 +494,6 @@
 		font: inherit;
 		font-weight: 600;
 		cursor: pointer;
-	}
-
-	.day-line {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0 var(--space-3);
-		margin: 0;
 	}
 
 	.day-text {
@@ -515,11 +533,10 @@
 
 	.mode {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 2px;
-		min-height: 3.5rem;
+		gap: var(--space-2);
+		min-height: var(--touch);
 		padding: var(--space-2);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
@@ -530,14 +547,8 @@
 	}
 
 	.mode span {
-		font-size: 1.3rem;
+		font-size: 1.1rem;
 		line-height: 1;
-	}
-
-	.mode .hint {
-		font-size: 0.8rem;
-		font-weight: 400;
-		color: var(--text-muted);
 	}
 
 	.mode[aria-checked='true'] {
@@ -551,8 +562,37 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
-		padding-left: var(--space-3);
-		border-left: 3px solid var(--accent-soft);
+	}
+
+	/* the first question: a small two-way toggle */
+	.toggle {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--space-2);
+	}
+
+	.toggle button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-2);
+		min-height: var(--touch);
+		padding: var(--space-1) var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		background: var(--surface);
+		color: inherit;
+		font: inherit;
+		font-size: 0.95rem;
+		line-height: 1.2;
+		text-align: center;
+		cursor: pointer;
+	}
+
+	.toggle button[aria-checked='true'] {
+		border-color: var(--accent);
+		background: var(--accent-soft);
+		font-weight: 600;
 	}
 
 	.label {
@@ -605,9 +645,6 @@
 		align-content: center;
 		column-gap: 0.3em;
 		min-height: var(--touch);
-		padding: 0 var(--space-3);
-		border-radius: var(--radius);
-		background: var(--surface-2);
 		overflow-wrap: anywhere;
 	}
 
@@ -637,6 +674,15 @@
 
 	/* phones: the place gets the full width, time and remove go below */
 	@media (max-width: 30rem) {
+		/* half a phone is too narrow for icon + „Fahrgemeinschaft“ – the words say it */
+		.toggle span {
+			display: none;
+		}
+
+		.toggle button {
+			padding-inline: var(--space-2);
+		}
+
 		.point,
 		.point.with-time {
 			grid-template-columns: minmax(0, 1fr) auto;

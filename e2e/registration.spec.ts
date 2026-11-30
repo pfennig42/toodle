@@ -84,9 +84,7 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	await expect(leg(page, 'Anreise').getByRole('button', { name: 'Tag ändern' })).toBeVisible();
 	await expect(leg(page, 'Anreise').locator('input[type="date"]')).toHaveCount(0);
 	await expect(leg(page, 'Anreise').locator('input[type="time"]')).toHaveCount(0);
-	await leg(page, 'Anreise')
-		.getByRole('button', { name: '+ weiterer Ort (z. B. Bahnhof)' })
-		.click();
+	await leg(page, 'Anreise').getByRole('button', { name: '+ weiterer Ort' }).click();
 	await leg(page, 'Anreise')
 		.getByPlaceholder('Adresse oder Bahnhof suchen …')
 		.fill('Waldheim Bahnhof');
@@ -98,9 +96,7 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 		.getByLabel(/ca\. \(optional\)/)
 		.nth(1)
 		.fill('16:40');
-	await leg(page, 'Anreise')
-		.getByRole('button', { name: '+ weiterer Ort (z. B. Bahnhof)' })
-		.click();
+	await leg(page, 'Anreise').getByRole('button', { name: '+ weiterer Ort' }).click();
 	await leg(page, 'Anreise').getByPlaceholder('Adresse oder Bahnhof suchen …').fill('Talhausen');
 	await leg(page, 'Anreise')
 		.getByRole('button', { name: /Talhausen Bf/ })
@@ -218,7 +214,7 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 	await page.goto(`/e/${slug}?answer=yes`);
 	await ready(page);
 	await leg(page, 'Anreise')
-		.getByRole('radio', { name: /Ich komme selbst hin/ })
+		.getByRole('radio', { name: /Komme selbst hin/ })
 		.click();
 	// the return trip follows ("same way back")
 	await expect(page.getByText(/↩ Rückfahrt genauso/)).toBeVisible();
