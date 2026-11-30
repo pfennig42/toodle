@@ -384,12 +384,33 @@ export const actions: Actions = {
 
 		const answers = answersEditable ? parseAnswers(fields, form) : null;
 		// several days: at least one ✓ – otherwise it's „klär ich noch“ or „leider nicht“
-		const days = multiDays(e);
+		// Several days – or, when changing a registration, also the one day of a short event: that's
+		// where „doch nicht“ / „weiß nicht mehr“ is said (docs/konzept.md 4.8).
+		const allEventDays = eventDays(e.startsAt, e.endsAt, e.timezone);
+		const days = allEventDays.some((d) => form.has(`day_${d}`)) ? allEventDays : multiDays(e);
 		const dayAnswers = days.length ? parseDays(form, days, ['yes', 'maybe', 'no']) : null;
-		const daysError = !!days.length && (!dayAnswers || replyOf(dayAnswers) !== 'yes');
 		// after the deadline: a day answered ✗ stays ✗ (docs/konzept.md 4.8)
 		if (dayAnswers && !canRegister && !onlyLess(existing?.days, dayAnswers))
 			return fail(400, { error: 'closed' as const, answer: 'yes' as const });
+		// only stored for events over several days
+		const storedDays = dayAnswers && allEventDays.length > 1 ? dayAnswers : null;
+		// A registration changed to only ? or ✗ days: that is „klär ich noch“ or „leider nicht“.
+		if (me && dayAnswers && (isActive || isWaiting) && replyOf(dayAnswers) !== 'yes') {
+			const was = saveReply({
+				eventId: e.id,
+				userId: me.id,
+				status: replyOf(dayAnswers) === 'no' ? 'declined' : 'maybe',
+				days: storedDays,
+				comment: String(form.get('comment') ?? '')
+					.trim()
+					.slice(0, COMMENT_MAX),
+				showInList: parseShowInList(form)
+			});
+			// a place is free: the waiting list moves up
+			if (was === 'active') void notifyPromoted(e.id, promoteWaitlist(e.id));
+			redirect(303, `/e/${e.slug}#registration`);
+		}
+		const daysError = !!dayAnswers && replyOf(dayAnswers) !== 'yes';
 		const travelField = fields.find((f) => f.type === 'travel');
 		let travelRaw: unknown = {};
 		try {
@@ -447,7 +468,7 @@ export const actions: Actions = {
 			legs: travel.legs,
 			placesToSave: ownsAccount ? travel.placesToSave : [],
 			status,
-			days: dayAnswers,
+			days: storedDays,
 			showInList: parseShowInList(form)
 		});
 		// registered properly now: an earlier name-only answer from this device goes
@@ -480,7 +501,6 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const answer = form.get('answer');
 		if (answer !== 'maybe' && answer !== 'no') return fail(400, { error: 'invalid' as const });
-		const status = answer === 'no' ? 'declined' : 'maybe';
 		const state = registrationState(e);
 		if (state !== 'open' && state !== 'deadline' && state !== 'closed')
 			return fail(400, { error: 'closed' as const, answer });
@@ -522,9 +542,16 @@ export const actions: Actions = {
 		let dayAnswers: DayAnswers | null = null;
 		if (days.length) {
 			dayAnswers = answer === 'no' ? allDays(days, 'no') : parseDays(form, days, ['maybe', 'no']);
-			if (!dayAnswers || replyOf(dayAnswers) !== answer)
+			// all ✗ in the „klär ich noch“ grid: that's a „leider nicht“
+			if (!dayAnswers || replyOf(dayAnswers) === 'yes')
 				return fail(400, { error: 'invalid' as const, daysError: true, ...back });
 		}
+		const status: 'maybe' | 'declined' =
+			dayAnswers && replyOf(dayAnswers) === 'no'
+				? 'declined'
+				: answer === 'no'
+					? 'declined'
+					: 'maybe';
 
 		// After the deadline only less: „leider nicht“ always; „klär ich noch“ only for people who
 		// answered before, and no ✗ day comes back (docs/konzept.md 4.8).

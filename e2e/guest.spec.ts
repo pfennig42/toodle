@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
 	activeRegistrations,
 	answerGrid,
+	declineViaChange,
 	createEvent,
 	loginAs,
 	outbox,
@@ -142,8 +143,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	).toBeVisible();
 
 	// nor brought back after the owner withdrew it
-	await ownerPage.getByRole('link', { name: 'Leider doch nicht' }).click();
-	await ownerPage.getByRole('button', { name: 'Absagen' }).click();
+	await declineViaChange(ownerPage);
 	await expect.poll(() => activeRegistrations(kim.userId, slug)).toBe(0);
 	await startAsGuest(page, slug);
 	await answerQuestions(page);

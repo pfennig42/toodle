@@ -32,3 +32,32 @@ export function daysLine(days: DayAnswers, locale = getLocale()): string {
 	const all = Object.keys(days).sort();
 	return all.map((d) => `${shortDay(d, all, locale)} ${SYMBOL[days[d]]}`).join(' · ');
 }
+
+/**
+ * The days someone is there, short: consecutive ✓ days as a range, „?“ days in brackets –
+ * "Fr–So", "Fr, So", "Fr–Sa (So ?)". `all`: the event's days in order.
+ */
+export function daysText(days: DayAnswers, all: string[], locale = getLocale()): string {
+	const label = (d: string) => shortDay(d, all, locale);
+	const runs = (answer: DayAnswer) => {
+		const out: string[] = [];
+		let start: number | null = null;
+		all.forEach((d, i) => {
+			const hit = days[d] === answer;
+			if (hit && start === null) start = i;
+			if (start !== null && (!hit || i === all.length - 1)) {
+				const end = hit ? i : i - 1;
+				out.push(end > start ? `${label(all[start])}–${label(all[end])}` : label(all[start]));
+				start = null;
+			}
+		});
+		return out.join(', ');
+	};
+	const yes = runs('yes');
+	const maybe = runs('maybe');
+	if (!maybe) return yes;
+	return yes ? `${yes} (${maybe} ?)` : `${maybe} ?`;
+}
+
+/** Every day ✓ */
+export const allYes = (days: DayAnswers, all: string[]) => all.every((d) => days[d] === 'yes');

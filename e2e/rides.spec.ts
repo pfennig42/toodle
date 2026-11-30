@@ -143,7 +143,7 @@ test('participants find and connect rides; organizers assign them', async ({
 
 	// Anna switches to "not specified" → her passengers are free again
 	const annaEdit = await open('Anna', `/e/${slug}`);
-	await annaEdit.getByRole('button', { name: 'Anmeldung bearbeiten' }).click();
+	await annaEdit.getByRole('button', { name: 'Ändern', exact: true }).click();
 	await annaEdit
 		.getByRole('group', { name: 'Anreise', exact: true })
 		.getByRole('radio', { name: /Ich komme selbst hin/ })

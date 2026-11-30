@@ -252,6 +252,21 @@ legend {
 	margin-bottom: var(--space-2);
 }
 
+/* A section of a longer form („Wann“, „Wo“ …): clearly above the field labels inside it */
+fieldset.form-section {
+	gap: var(--space-3);
+	padding-top: var(--space-4);
+	border-top: 1px solid var(--border);
+}
+
+fieldset.form-section > legend {
+	float: left; /* lets the border sit above the legend instead of through it */
+	width: 100%;
+	margin-bottom: var(--space-1);
+	font-size: 1.2rem;
+	font-weight: 700;
+}
+
 .field {
 	display: flex;
 	flex-direction: column;

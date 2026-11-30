@@ -1,6 +1,14 @@
 import Database from 'better-sqlite3';
 import { expect, test, type Page } from '@playwright/test';
-import { answerGrid, createEvent, eventIdOf, loginAs, passDeadline, ready } from './helpers';
+import {
+	answerGrid,
+	createEvent,
+	declineViaChange,
+	eventIdOf,
+	loginAs,
+	passDeadline,
+	ready
+} from './helpers';
 
 /** Status of the account's registration for the event (null: none) */
 function statusOf(userId: string, slug: string): string | null {
@@ -45,9 +53,15 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	await expect(page.locator('.days-line')).toContainText('?');
 	expect(statusOf(mia.userId, slug)).toBe('maybe');
 
-	// … then sure after all: the full form – at least one ✓ needed
-	await page.getByRole('link', { name: 'Ich bin dabei' }).click();
-	await ready(page);
+	// … then sure after all: „Ändern“ shows the grid with the answer so far
+	await page.getByRole('button', { name: 'Ändern', exact: true }).click();
+	await expect(dayRow(page, 0, 'noch unklar')).toBeChecked();
+	await expect(dayRow(page, 2, 'nicht da')).toBeChecked();
+	await answerGrid(page, ['dabei', 'dabei']);
+	// the full form, days filled in – without any ✓ it can't be sent
+	await expect(dayRow(page, 0, 'dabei')).toBeChecked();
+	await dayRow(page, 0, 'noch unklar').check();
+	await dayRow(page, 1, 'noch unklar').check();
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(page.getByText(/Mindestens ein Tag braucht ✓/)).toBeVisible();
 	await dayRow(page, 0, 'dabei').check();
@@ -57,9 +71,7 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	expect(statusOf(mia.userId, slug)).toBe('active');
 
 	// … and can't come after all
-	await page.getByRole('link', { name: 'Leider doch nicht' }).click();
-	await page.getByLabel(/Nachricht an die Orga/).fill('Bin krank, sorry!');
-	await page.getByRole('button', { name: 'Absagen' }).click();
+	await declineViaChange(page, 'Bin krank, sorry!');
 	await expect(page.getByText('✗ Du hast abgesagt')).toBeVisible();
 	expect(statusOf(mia.userId, slug)).toBe('declined');
 
@@ -79,8 +91,8 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	await expect(guest.getByText('✗ Du hast abgesagt')).toBeVisible();
 	await guest.reload();
 	await expect(guest.getByText('✗ Du hast abgesagt')).toBeVisible();
-	await guest.getByRole('link', { name: 'Muss ich noch klären' }).click();
-	await ready(guest);
+	await guest.getByRole('button', { name: 'Ändern', exact: true }).click();
+	await answerGrid(guest, ['noch unklar', 'noch unklar', 'noch unklar']);
 	await expect(guest.getByLabel('Name', { exact: true })).toHaveValue('Tante Erna');
 	await guest.getByRole('button', { name: 'Speichern' }).click();
 	await expect(guest.getByText('? Du klärst noch')).toBeVisible();

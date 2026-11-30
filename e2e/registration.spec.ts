@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
 	addPlace,
 	answerGrid,
+	declineViaChange,
 	createEvent,
 	loginAs,
 	mockGeocoder,
@@ -137,12 +138,14 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	await expect(summary.getByText(/Abholung:/)).toContainText('Talhausen Bf');
 	await expect(summary.getByText(/Abholung:/)).not.toContainText('Zuhause'); // removed above
 	await expect(summary.getByText('Kein Platz frei')).toBeVisible();
+	// form answers are folded away under „Deine Angaben“
+	await summary.getByText('Deine Angaben').click();
 	await expect(summary.getByText('Vegan')).toBeVisible();
 	await expect(summary.getByText(/Kontaktweg/)).toHaveCount(0); // contact given in the form
 	await shot('02-summary');
 
 	// Edit: car has room again – values are prefilled
-	await page.getByRole('button', { name: 'Anmeldung bearbeiten' }).click();
+	await page.getByRole('button', { name: 'Ändern', exact: true }).click();
 	// the contact given in the form now comes from the profile: shown with name and e-mail, as text
 	await expect(page.getByText('Erreichbar über:')).toBeVisible();
 	await expect(page.locator('#registration .contacts')).toContainText('Signal +491701234567');
@@ -161,10 +164,10 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	await page.getByRole('link', { name: /Pfingstlager/ }).click();
 
 	// Withdraw
-	await page.getByRole('link', { name: 'Leider doch nicht' }).click();
-	await page.getByRole('button', { name: 'Absagen' }).click();
+	// Withdraw: „Ändern“, all days ✗
+	await declineViaChange(page);
 	await expect(page.getByText('✗ Du hast abgesagt')).toBeVisible();
-	await expect(page.getByRole('link', { name: /Doch dabei\? Jetzt anmelden/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Ändern', exact: true })).toBeVisible();
 });
 
 test('full events and passed deadlines', async ({ page, context, browser }) => {
@@ -200,8 +203,7 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 		.toContain('Warteliste: Kleines Treffen');
 
 	// … and moves up as soon as the first one withdraws
-	await firstPage.getByRole('link', { name: 'Leider doch nicht' }).click();
-	await firstPage.getByRole('button', { name: 'Absagen' }).click();
+	await declineViaChange(firstPage);
 	await expect
 		.poll(() => outbox(second.email).map((m) => m.subject))
 		.toContain('Du bist dabei: Kleines Treffen');
@@ -238,6 +240,8 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 		.click();
 	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
 	await expect(page.getByText('Deine Anmeldung wurde aktualisiert.')).toBeVisible();
-	await expect(page.locator('#registration').getByText(/Suche Mitfahrt/)).toBeVisible();
+	// one line per direction: looking for a ride from the saved place
+	await expect(page.locator('#registration .legs')).toContainText('Abholung: Arbeit');
+	await page.locator('#registration').getByText('Deine Angaben').click();
 	await expect(page.locator('#registration').getByText('Alles')).toBeVisible(); // answer kept
 });

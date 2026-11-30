@@ -83,7 +83,7 @@ test('internal: only the organizers see rides and match people', async ({ browse
 
 	// The registration form says so, too
 	const leaEvent = await open('Lea', `/e/${slug}`);
-	await leaEvent.getByRole('button', { name: 'Anmeldung bearbeiten' }).click();
+	await leaEvent.getByRole('button', { name: 'Ändern', exact: true }).click();
 	await expect(leaEvent.getByText('Deine Fahrt sieht nur das Orga-Team.')).toBeVisible();
 
 	// Olga assigns Lea to Anna → Lea sees Anna (with contact), nobody else
@@ -112,11 +112,11 @@ test('organizers get a hint for big events and confirm widening', async ({ brows
 	const { slug, open, close } = await world(browser, 'matched');
 	const olga = await open('Olga Orga', `/events/${eventIdOf(slug)}/details`);
 	const group = olga.getByRole('group', { name: 'Wer sieht die Fahrten?' });
-	await expect(group.getByRole('radio', { name: /Halböffentlich/ })).toBeChecked();
+	await expect(group.getByRole('radio', { name: /Nur passende Fahrten/ })).toBeChecked();
 
 	// Widening after people registered needs a yes
 	await group
-		.getByRole('radio', { name: /Öffentlich/ })
+		.getByRole('radio', { name: /Alle Angemeldeten/ })
 		.first()
 		.check();
 	const confirm = olga.getByRole('checkbox', { name: /Trotzdem ändern/ });
@@ -124,11 +124,11 @@ test('organizers get a hint for big events and confirm widening', async ({ brows
 
 	// Many people → suggestion to switch back
 	await olga.getByLabel(/Max. Teilnehmende/).fill('150');
-	await olga.getByRole('button', { name: 'Auf halböffentlich stellen' }).click();
-	await expect(group.getByRole('radio', { name: /Halböffentlich/ })).toBeChecked();
+	await olga.getByRole('button', { name: 'Auf „Nur passende Fahrten“ stellen' }).click();
+	await expect(group.getByRole('radio', { name: /Nur passende Fahrten/ })).toBeChecked();
 	await expect(confirm).toHaveCount(0);
 
-	await group.getByRole('radio', { name: /Intern/ }).check();
+	await group.getByRole('radio', { name: /Nur das Orga-Team/ }).check();
 	await olga.getByRole('button', { name: 'Speichern' }).click();
 	await expect(olga.getByText('Gespeichert')).toBeVisible();
 

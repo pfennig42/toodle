@@ -394,3 +394,16 @@ export async function answerGrid(page: Page, answers: ('dabei' | 'noch unklar' |
 	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
 	await ready(page);
 }
+
+/**
+ * „Leider doch nicht“ for a registration: „Ändern“, every day on ✗, save
+ * (docs/konzept.md 4.8 – the day rows in the form say it).
+ */
+export async function declineViaChange(page: Page, comment?: string) {
+	await page.getByRole('button', { name: 'Ändern', exact: true }).click();
+	const no = page.getByRole('radio', { name: /: nicht da$/ });
+	await expect(no.first()).toBeVisible();
+	for (let i = 0; i < (await no.count()); i++) await no.nth(i).check();
+	if (comment) await page.getByLabel(/Kommentar/).fill(comment);
+	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+}

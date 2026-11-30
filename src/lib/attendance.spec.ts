@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { allDays, attendingSpan, daysFor, onlyLess, parseDays, replyOf } from './attendance';
 import { widensAttendees } from './attendee-visibility';
+import { daysText } from './attendance-labels';
+import type { DayAnswers } from './attendance';
 import { canSeeAttendees } from './server/attendees-rules';
 
 const fd = (entries: [string, string][]) => {
@@ -93,5 +95,17 @@ describe('attendee visibility', () => {
 		expect(canSeeAttendees('participants', stranger)).toBe(false);
 		expect(canSeeAttendees('participants', answered)).toBe(true);
 		expect(canSeeAttendees('public', stranger)).toBe(true);
+	});
+});
+
+describe('daysText', () => {
+	const all = ['2026-12-11', '2026-12-12', '2026-12-13']; // Fr, Sa, So
+	const d = (a: string, b: string, c: string) =>
+		({ [all[0]]: a, [all[1]]: b, [all[2]]: c }) as DayAnswers;
+	it('writes ranges and the days still open', () => {
+		expect(daysText(d('yes', 'yes', 'yes'), all, 'de')).toBe('Fr–So');
+		expect(daysText(d('yes', 'no', 'yes'), all, 'de')).toBe('Fr, So');
+		expect(daysText(d('yes', 'yes', 'maybe'), all, 'de')).toBe('Fr–Sa (So ?)');
+		expect(daysText(d('no', 'maybe', 'maybe'), all, 'de')).toBe('Sa–So ?');
 	});
 });

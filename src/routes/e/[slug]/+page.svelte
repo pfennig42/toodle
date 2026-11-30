@@ -11,7 +11,10 @@
 	import AttendeeList from '#lib/components/AttendeeList.svelte';
 	import DayPicker from '#lib/components/DayPicker.svelte';
 	import type { DayAnswers } from '#lib/attendance.js';
-	import { daysLine } from '#lib/attendance-labels.js';
+	import { daysText } from '#lib/attendance-labels.js';
+	import { allDays } from '#lib/attendance.js';
+	import LegLine from '#lib/components/LegLine.svelte';
+	import { carStatusLabel } from '#lib/travel-summary.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -67,6 +70,37 @@
 	);
 	/** the grid on the event page – nothing picked yet */
 	let entry = $state<DayAnswers>({});
+	/** „Ändern“ on a „klär ich noch“ / „leider nicht“: the grid again, with the answer so far */
+	let changing = $state(false);
+	// a new answer came back from the server: show it, not the grid
+	$effect(() => {
+		void data.registration;
+		void data.guestReply;
+		changing = false;
+	});
+	function openChange() {
+		entry = myReply?.days ?? allDays(data.entryDays, myReply?.status === 'maybe' ? 'maybe' : 'no');
+		changing = true;
+	}
+	/** Answered somehow – then the own answer comes first and the invitation is shortened. */
+	const answered = $derived(!!reg || !!myReply);
+	const longText = $derived(
+		(ev.description?.length ?? 0) > 280 || (ev.description?.split('\n').length ?? 0) > 5
+	);
+	let showFull = $state(false);
+	let whoOpen = $state(false);
+	const myLegs = $derived(
+		reg
+			? (['to', 'from'] as const)
+					.map((d) => reg.legs.find((l) => l.direction === d))
+					.filter((l) => !!l && l.mode !== 'undecided')
+					.map((l) => l!)
+			: []
+	);
+	/** form answers or a comment – folded away under „Deine Angaben“ */
+	const hasDetails = $derived(
+		!!reg && (Object.keys(reg.answers).length > 0 || !!reg.comment.trim())
+	);
 	const pageHref = $derived(`${resolve('/e/[slug]', { slug: ev.slug })}#registration`);
 	const answerHref = (a: 'yes' | 'maybe' | 'no') =>
 		`${resolve('/e/[slug]', { slug: ev.slug })}?answer=${a}#registration`;
@@ -137,69 +171,17 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-{#if ev.state === 'draft'}
+{#if data.isOrganizer}
+	<!-- your own event: straight to editing, without the detour over the start page -->
 	<p class="banner" role="status">
-		{m.public_preview_banner()}
+		{ev.state === 'draft' ? m.public_preview_banner() : m.public_organizer_banner()}
+		<a href={resolve('/events/[id]/details', { id: ev.id })}>{m.public_edit_event()}</a>
+		·
 		<a href={resolve('/events/[id]', { id: ev.id })}>{m.public_back_to_manage()}</a>
 	</p>
 {/if}
 
-<article class="page">
-	<header>
-		{#if hosts}<p class="hosts">{m.public_hosted_by({ names: hosts })}</p>{/if}
-		<h1>{ev.title}</h1>
-
-		<ul class="facts">
-			<li>
-				<Icon name="calendar" size={20} />
-				<span>{formatRange(ev.startsAt, ev.endsAt, ev.timezone, getLocale(), ev)}</span>
-			</li>
-			{#if ev.locationName || ev.locationAddress}
-				<li>
-					<Icon name="pin" size={20} />
-					<span>
-						{#if ev.locationName}<strong>{ev.locationName}</strong><br />{/if}
-						{#if address}<span class="muted">{address}</span><br />{/if}
-						{#if mapUrl}
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
-							<a href={mapUrl} target="_blank" rel="noopener noreferrer">{m.public_map()}</a>
-						{/if}
-					</span>
-				</li>
-			{/if}
-			{#if ev.registrationDeadline}
-				<li>
-					<Icon name="clock" size={20} />
-					<span>
-						{m.public_deadline({
-							date: formatDateTime(
-								ev.registrationDeadline,
-								ev.timezone,
-								getLocale(),
-								ev.deadlineHasTime
-							)
-						})}
-					</span>
-				</li>
-			{/if}
-			{#if data.attendees}
-				<li>
-					<Icon name="users" size={20} />
-					<AttendeeList list={data.attendees} summary={crowd || m.attendees_title()} />
-				</li>
-			{:else if crowd}
-				<li>
-					<Icon name="users" size={20} />
-					<span>{crowd}</span>
-				</li>
-			{/if}
-		</ul>
-	</header>
-
-	{#if ev.description}
-		<p class="description">{ev.description}</p>
-	{/if}
-
+{#snippet join()}
 	<section class="join" id="registration">
 		{#if sentTo && !guestDone}
 			<p class="notice" role="status">{m.guest_sent_notice({ email: sentTo })}</p>
@@ -253,27 +235,52 @@
 				cancelHref={pageHref}
 			/>
 		{:else if reg && !editing}
-			{#if waiting}
-				<div role="status">
+			<div role="status">
+				{#if waiting}
 					<p class="yes">
 						⏳ {m.waitlist_you_are_waiting({ position: data.waitlistPosition ?? 1 })}
 					</p>
 					<p class="muted">{m.waitlist_how()}</p>
-				</div>
-			{:else}
-				<div role="status">
+				{:else}
 					<p class="yes">✓ {m.registration_you_are_registered()}</p>
-					<p class="muted">{m.tagline()}</p>
-				</div>
+				{/if}
+				{#if reg.days}<p class="days-line">{daysText(reg.days, data.days)}</p>{/if}
+			</div>
+			<!-- one line per direction – the details are in „Ändern“ -->
+			{#if myLegs.length}
+				<ul class="plain legs">
+					{#each myLegs as l (l.direction)}
+						<li>
+							<span class="arrow" title={l.direction === 'to' ? m.travel_to() : m.travel_from()}
+								>{l.direction === 'to' ? '→' : '←'}</span
+							>
+							<span>
+								<LegLine
+									leg={l}
+									direction={l.direction}
+									timezone={ev.timezone}
+								/>{#if (l.mode === 'car' || l.mode === 'flexible') && l.carStatus}<span
+										class="muted"
+									>
+										· {carStatusLabel(l.carStatus)}</span
+									>{/if}
+							</span>
+						</li>
+					{/each}
+				</ul>
 			{/if}
-			{#if reg.days}<p class="days-line">{daysLine(reg.days)}</p>{/if}
-			<RegistrationSummary
-				fields={data.fields}
-				answers={reg.answers}
-				legs={reg.legs}
-				comment={reg.comment}
-				timezone={ev.timezone}
-			/>
+			{#if hasDetails}
+				<details class="mine">
+					<summary class="small">{m.registration_your_details()}</summary>
+					<RegistrationSummary
+						fields={data.fields}
+						answers={reg.answers}
+						legs={[]}
+						comment={reg.comment}
+						timezone={ev.timezone}
+					/>
+				</details>
+			{/if}
 			{#if !data.hasContact}
 				<p class="hint small">
 					{m.registration_no_contact_hint()}
@@ -283,33 +290,23 @@
 					>
 				</p>
 			{/if}
-			{#if !waiting}
-				<a class="btn btn-primary align-start" href={resolve('/e/[slug]/rides', { slug: ev.slug })}
-					>{m.rides_open()}</a
-				>
-			{/if}
-			<div class="quiet-actions">
+			<div class="actions-row">
+				{#if !waiting}
+					<a class="btn btn-primary" href={resolve('/e/[slug]/rides', { slug: ev.slug })}
+						>{m.rides_open()}</a
+					>
+				{/if}
 				{#if canEditTravel}
 					<button type="button" class="link-btn" onclick={() => (editing = true)}>
-						{ev.state === 'open' ? m.registration_edit() : m.registration_edit_travel()}
+						{ev.state === 'open' ? m.reply_change() : m.registration_edit_travel()}
 					</button>
-				{/if}
-				{#if canMaybe}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
-					<a class="link-btn" href={answerHref('maybe')}>{m.reply_maybe_button()}</a>
-				{/if}
-				{#if answering}
-					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
-					<a class="link-btn" href={answerHref('no')}
-						>{waiting ? m.waitlist_leave() : m.reply_no_after_all()}</a
-					>
 				{/if}
 			</div>
 		{:else if showForm}
 			<h2>
 				{reg ? m.registration_edit() : data.full ? m.waitlist_title() : m.public_join_title()}
 			</h2>
-			{#if reg}<p class="muted small">{m.registration_editing_hint()}</p>{/if}
+			{#if reg}<p class="muted small">{m.registration_edit_days_hint()}</p>{/if}
 			{#if !reg && data.full}<p class="notice">{m.waitlist_full_hint()}</p>{/if}
 			{#if guestMode}
 				<p class="have-account">
@@ -335,46 +332,34 @@
 				rideVisibility={ev.rideVisibility}
 				guest={guestMode ? guestValues : null}
 				waitlist={!reg && data.full}
-				days={data.days}
+				days={reg ? data.entryDays : data.days}
 				dayAnswers={data.presetDays ?? reg?.days ?? data.registration?.days ?? null}
 				daysError={formErrors.days}
 				listVisibility={data.attendeeVisibility}
 				showInList={data.showInList}
 				oncancel={reg ? () => (editing = false) : undefined}
 			/>
-		{:else if myReply}
+		{:else if myReply && !changing}
 			<div role="status" class="stack-sm">
 				{#if myReply.status === 'maybe'}
 					<p class="yes maybe">? {m.reply_you_maybe()}</p>
+					{#if myReply.days}<p class="days-line">{daysText(myReply.days, data.days)}</p>{/if}
 					<p class="muted">{m.reply_maybe_status_hint()}</p>
 				{:else}
 					<p class="yes no">✗ {m.reply_you_declined()}</p>
 				{/if}
-				{#if myReply.days && myReply.status === 'maybe'}
-					<p class="days-line">{daysLine(myReply.days)}</p>
-				{/if}
 				{#if myReply.comment}<p class="small muted">„{myReply.comment}“</p>{/if}
 			</div>
-			<div class="choices">
-				{#if canRegister}
-					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved path plus query -->
-					<a class="btn btn-primary" href={answerHref('yes')}
-						>✓ {myReply.status === 'declined' ? m.reply_yes_after_all() : m.reply_yes_button()}</a
-					>
-				{/if}
-				{#if canMaybe}
-					<a class="btn" href={answerHref('maybe')}
-						>{myReply.status === 'maybe' ? m.reply_change_days() : `? ${m.reply_maybe_button()}`}</a
-					>
-				{/if}
-				{#if myReply.status === 'maybe'}
-					<a class="btn" href={answerHref('no')}>✗ {m.reply_no_button()}</a>
-				{/if}
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			</div>
-		{:else if ev.state === 'open'}
-			<h2>{data.full ? m.waitlist_title() : m.public_join_title()}</h2>
-			<p>{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
+			{#if answering}
+				<div class="actions-row">
+					<button type="button" class="btn" onclick={openChange}>{m.reply_change()}</button>
+				</div>
+			{/if}
+		{:else if (myReply && changing) || ev.state === 'open'}
+			{#if !myReply}
+				<h2>{data.full ? m.waitlist_title() : m.public_join_title()}</h2>
+				<p>{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
+			{/if}
 			<!-- Answer per day right here, like in a date poll; the fitting form follows. A plain GET
 			     form: works without JavaScript too. -->
 			<form method="get" action={pageHref} class="stack entry">
@@ -383,7 +368,14 @@
 					bind:value={entry}
 					legend={data.entryDays.length > 1 ? m.days_title() : m.day_single_title()}
 				/>
-				<button class="btn btn-primary align-start">{m.entry_continue()}</button>
+				<div class="actions-row">
+					<button class="btn btn-primary">{m.entry_continue()}</button>
+					{#if changing}
+						<button type="button" class="btn" onclick={() => (changing = false)}
+							>{m.cancel()}</button
+						>
+					{/if}
+				</div>
 			</form>
 		{:else if ev.state === 'draft'}
 			<p class="muted">{m.registration_draft_hint()}</p>
@@ -399,6 +391,83 @@
 			{/if}
 		{/if}
 	</section>
+{/snippet}
+
+<article class="page">
+	<header>
+		{#if hosts}<p class="hosts">{m.public_hosted_by({ names: hosts })}</p>{/if}
+		<h1>{ev.title}</h1>
+
+		<ul class="facts">
+			<li>
+				<Icon name="calendar" size={20} />
+				<span>{formatRange(ev.startsAt, ev.endsAt, ev.timezone, getLocale(), ev)}</span>
+			</li>
+			{#if ev.locationName || ev.locationAddress}
+				<li>
+					<Icon name="pin" size={20} />
+					<span>
+						{#if ev.locationName}<strong>{ev.locationName}</strong><br />{/if}
+						{#if address}<span class="muted">{address}</span><br />{/if}
+						{#if mapUrl}
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external link -->
+							<a href={mapUrl} target="_blank" rel="noopener noreferrer">{m.public_map()}</a>
+						{/if}
+					</span>
+				</li>
+			{/if}
+			{#if ev.registrationDeadline}
+				<li>
+					<Icon name="clock" size={20} />
+					<span>
+						{m.public_deadline({
+							date: formatDateTime(
+								ev.registrationDeadline,
+								ev.timezone,
+								getLocale(),
+								ev.deadlineHasTime
+							)
+						})}
+					</span>
+				</li>
+			{/if}
+			{#if crowd}
+				<li>
+					<Icon name="users" size={20} />
+					{#if data.attendees}
+						<!-- the list itself is further down, in its own section -->
+						<a href="#who" onclick={() => (whoOpen = true)}>{crowd}</a>
+					{:else}
+						<span>{crowd}</span>
+					{/if}
+				</li>
+			{/if}
+		</ul>
+	</header>
+
+	<!-- answered already: what matters now is your own answer – the invitation moves below -->
+	{#if answered}{@render join()}{/if}
+
+	{#if ev.description}
+		<div class="stack-sm">
+			<p class="description" class:clamped={answered && longText && !showFull}>
+				{ev.description}
+			</p>
+			{#if answered && longText}
+				<button type="button" class="link-btn align-start" onclick={() => (showFull = !showFull)}
+					>{showFull ? m.show_less() : m.show_more()}</button
+				>
+			{/if}
+		</div>
+	{/if}
+
+	{#if !answered}{@render join()}{/if}
+
+	{#if data.attendees}
+		<section class="who">
+			<AttendeeList list={data.attendees} bind:open={whoOpen} />
+		</section>
+	{/if}
 </article>
 
 <style>
@@ -506,14 +575,6 @@
 		align-self: flex-start;
 	}
 
-	.quiet-actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-start;
-		gap: 0 var(--space-4);
-		margin-top: calc(-1 * var(--space-2));
-	}
-
 	.yes.maybe {
 		color: var(--coral);
 	}
@@ -532,19 +593,42 @@
 		font-weight: 600;
 	}
 
-	.days-line {
-		font-weight: 600;
+	.legs {
+		display: grid;
+		gap: var(--space-1);
 	}
 
-	/* the three answers: equal weight, side by side where there's room */
-	.choices {
+	.legs li {
+		display: grid;
+		grid-template-columns: 1.25rem 1fr;
+		gap: var(--space-1);
+	}
+
+	.arrow {
+		color: var(--text-muted);
+	}
+
+	.mine summary {
+		cursor: pointer;
+		color: var(--text-muted);
+	}
+
+	.actions-row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2);
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
 	}
 
-	.choices .btn {
-		flex: 1 1 10rem;
-		justify-content: center;
+	.clamped {
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	.days-line {
+		font-weight: 600;
 	}
 </style>

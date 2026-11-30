@@ -194,6 +194,12 @@ pro Art im Profil oder per Link ohne Login (Bestätigung per Knopf, damit Mail-S
 Neu mit 4.8: Wer noch „?“-Tage hat und eine E-Mail-Adresse angegeben hat, bekommt einmal „Weißt du schon mehr?“
 (3 Tage vor Anmeldeschluss, ohne Frist 7 Tage vor Beginn) mit Link zur eigenen Zusage. Abbestellbar wie alle anderen.
 
+**Aufbau der Event-Seite**: Wer noch nicht geantwortet hat, sieht Einladungstext, dann das Raster (4.8). Wer
+geantwortet hat, sieht die eigene Antwort zuerst – kompakt: Status, eine Zeile pro Richtung, „Mitfahrten ansehen“
+und „Ändern“; Formularantworten eingeklappt unter „Deine Angaben“. Der Einladungstext steht dann darunter, gekürzt
+mit „mehr lesen“. Ganz unten „Wer kommt?“ (4.9). Die Orga sieht oben „Das ist deine Veranstaltung · Bearbeiten ·
+Zur Verwaltung“.
+
 ### 4.8 Zusage: dabei · klär ich noch · leider nicht
 
 Auf der Event-Seite steht direkt ein Raster wie bei einer Terminumfrage (Nextcloud Polls, Doodle): eine Zeile pro
@@ -225,7 +231,10 @@ dabei“ ins ganze Formular (dort braucht es mindestens ein ✓).
 - **Ändern**: Bis zur Frist alles. Danach darf man immer weniger (✓/? → ✗, ✓ → ?) und wer dabei ist, kann ?-Tage
   noch auf ✓ setzen. Aus „klärt noch“ oder „abgesagt“ neu zusagen geht nach der Frist nicht mehr („Melde dich bei
   der Orga“). Absagen geht immer, auch nach der Frist.
-- **Abmelden** ist künftig dasselbe wie „Leider nicht“ („Leider doch nicht“): Der Status wechselt auf `declined`,
+- **Ändern statt Extra-Knöpfe**: Wer angemeldet ist, sieht nur „Ändern“. Im Formular stehen oben die Tage (auch
+  bei eintägigen Events); stellt man alle auf ? oder ✗, wird daraus „klär ich noch“ bzw. „leider nicht“. Wer schon
+  „klär ich noch“ oder „leider nicht“ geantwortet hat, bekommt mit „Ändern“ das Raster mit der bisherigen Antwort.
+- **Abmelden** ist künftig dasselbe wie „Leider nicht“: Der Status wechselt auf `declined`,
   Antworten und Reise bleiben für die Orga erhalten. Wer auf der Warteliste stand und absagt, verlässt sie.
   `withdrawn` heißt nur noch „von der Orga entfernt“ (und Abmeldungen von vorher).
 - **Gäste ohne E-Mail** (Absage, „klärt noch“ ohne Erinnerung): Die Antwort hängt an keinem Konto, sondern hat nur
@@ -263,8 +272,9 @@ Kann nicht: Lea, Tom
 Ältere Anmeldungen ohne Tagesangaben bekommen ihre Tage aus An- und Abreise. Konten ohne Namen erscheinen als
 „Ohne Namen“ (nie mit der E-Mail-Adresse). Die Warteliste erscheint nicht. Im Formular steht „Mich in der Liste ‚Wer kommt?‘ zeigen“ (bei „klär ich noch“: „… zeigen, dass ich noch
 überlege“, bei Absagen: „Allen … zeigen, dass ich nicht komme“; Standard: an) – wer
-das abwählt, zählt nur in der Anzahl mit. Auf der Event-Seite wird „3 sind schon dabei“ zum Link, der die Liste
-aufklappt; ohne Zugriff bleibt es reiner Text. Gefiltert wird auf dem Server.
+das abwählt, zählt nur in der Anzahl mit. Die Liste steht als eigener, eingeklappter Abschnitt unter der
+Antwort: „maalik, Pfennig, Rhesus – alle Tage“, eine eigene Zeile nur für Abweichungen („Jonas – Sa–So (So ?)“).
+„3 sind schon dabei“ oben springt dorthin; ohne Zugriff bleibt es reiner Text. Gefiltert wird auf dem Server.
 
 ## 5. Anmelde-Ablauf
 

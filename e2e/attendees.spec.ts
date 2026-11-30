@@ -48,17 +48,23 @@ test('„Wer kommt?“: names and days for those who answered – public only wh
 	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
 
 	// now the list is there: Anna and Mia by name, Ben only counted
-	await page.getByText('3 sind schon dabei').click();
-	const list = page.locator('details.attendees');
-	await expect(list.getByRole('rowheader', { name: 'Anna' })).toBeVisible();
-	const mia = list.getByRole('row', { name: /Mia/ });
-	await expect(mia.getByRole('cell')).toHaveText([/●\s*dabei/, /●\s*dabei/, /\?\s*noch unklar/]);
-	await expect(list.getByRole('rowheader', { name: 'Ben' })).toHaveCount(0);
+	// … in its own section below; the count up top unfolds it
+	await page.getByRole('link', { name: '3 sind schon dabei' }).click();
+	const list = page.locator('#who');
+	await expect(list).toContainText(/Anna\s*–\s*alle Tage/);
+	// the test event's weekdays depend on today: „Mia – Fr–Sa (So ?)“
+	await expect(list).toContainText(/Mia\s*–\s*\S+–\S+ \(\S+ \?\)/);
+	await expect(list).not.toContainText('Ben');
 	await expect(list.getByText('Dazu 1 ohne Namen in der Liste.')).toBeVisible();
 
 	// the organizers open it for everybody with the link – after a confirmation
 	const settings = await olgaCtx.newPage();
-	await settings.goto(`/events/${eventIdOf(slug)}/details`);
+	// straight from the event page – it's her event
+	await settings.goto(`/e/${slug}`);
+	await ready(settings);
+	await expect(settings.getByText('Das ist deine Veranstaltung.')).toBeVisible();
+	await settings.getByRole('link', { name: 'Bearbeiten', exact: true }).click();
+	await settings.waitForURL(`**/events/${eventIdOf(slug)}/details`);
 	await ready(settings);
 	const group = settings.getByRole('group', { name: 'Wer kommt?' });
 	await expect(group.getByRole('radio', { name: /Für Teilnehmende/ })).toBeChecked();
@@ -68,11 +74,10 @@ test('„Wer kommt?“: names and days for those who answered – public only wh
 	await expect(settings.getByText('Gespeichert')).toBeVisible();
 
 	await anon.reload();
-	await anon.getByText('3 sind schon dabei').click();
-	await expect(
-		anon.locator('details.attendees').getByRole('rowheader', { name: 'Mia' })
-	).toBeVisible();
+	await ready(anon);
+	await anon.getByRole('link', { name: '3 sind schon dabei' }).click();
+	await expect(anon.locator('#who')).toContainText('Mia');
 	// names and days only – nothing from the form
-	await expect(anon.locator('details.attendees')).not.toContainText('Was bringst du mit');
+	await expect(anon.locator('#who')).not.toContainText('Was bringst du mit');
 	await olgaCtx.close();
 });

@@ -116,7 +116,7 @@
 		{#if has('title')}<span class="error small">{m.event_error_title()}</span>{/if}
 	</label>
 
-	<fieldset>
+	<fieldset class="form-section">
 		<legend>{m.event_when()}</legend>
 		{#if enhanced}
 			<DateRangePicker
@@ -173,7 +173,7 @@
 		</label>
 	</fieldset>
 
-	<fieldset>
+	<fieldset class="form-section">
 		<legend>{m.event_where()}</legend>
 		<label class="field">
 			<span>{m.event_location_name()} <span class="muted">({m.optional()})</span></span>
@@ -192,7 +192,7 @@
 		</div>
 	</fieldset>
 
-	<fieldset>
+	<fieldset class="form-section">
 		<legend>{m.event_registration()}</legend>
 		<div class="stack">
 			<div class="when">
@@ -218,7 +218,7 @@
 		</div>
 	</fieldset>
 
-	<fieldset>
+	<fieldset class="form-section">
 		<legend>{m.event_rides_visibility()}</legend>
 		<div class="visibility">
 			{#each RIDE_VISIBILITIES as option (option)}
@@ -250,7 +250,7 @@
 			>{/if}
 	</fieldset>
 
-	<fieldset>
+	<fieldset class="form-section">
 		<legend>{m.event_attendees()}</legend>
 		<p class="muted small">{m.event_attendees_hint()}</p>
 		<div class="visibility">
