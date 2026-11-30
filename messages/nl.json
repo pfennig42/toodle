@@ -28,8 +28,8 @@
 	"login_intro": "Met je e-mailadres. Nieuw hier? Dan wordt je account automatisch aangemaakt.",
 	"login_welcome_title": "Welkom bij {title}!",
 	"login_welcome_intro": "Vul je e-mailadres in als je een account hebt of er een wilt maken:",
-	"login_guest_question": "Liever doorgaan zonder in te loggen?",
-	"login_guest_link": "Doorgaan zonder account",
+	"login_guest_question": "Geen account? Is ook niet nodig.",
+	"login_guest_link": "Aanmelden zonder account",
 	"guest_title": "Wie ben je?",
 	"guest_hint": "We sturen alle informatie over het evenement naar je e-mailadres. Een wachtwoord heb je niet nodig.",
 	"guest_error_name": "Vul je naam in.",
@@ -753,5 +753,7 @@
 	"push_maybe_body": "Kom je? Laat het even weten.",
 	"rides_return_unsure": "terugreis nog onzeker",
 	"rides_arrival_unsure": "heenreis nog onzeker",
-	"days_error_maybe": "Kies voor elke dag een antwoord. Minstens één dag moet ? zijn – kies anders „Helaas niet“."
+	"days_error_maybe": "Kies voor elke dag een antwoord. Minstens één dag moet ? zijn – kies anders „Helaas niet“.",
+	"guest_have_account": "Heb je al een account?",
+	"guest_have_account_login": "Inloggen"
 }

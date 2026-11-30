@@ -42,16 +42,14 @@ async function answerQuestions(page: Page) {
 	await page.getByRole('radio', { name: 'Alles' }).check();
 }
 
-/** From the event page through the welcome window to the form without an account. */
-async function startAsGuest(page: Page, slug: string, title: string) {
+/** From the event page straight to the form – no account needed (docs/konzept.md 5). */
+async function startAsGuest(page: Page, slug: string) {
 	await page.goto(`/e/${slug}`);
 	await ready(page);
 	await page.getByRole('link', { name: 'Ich bin dabei' }).click();
-	await expect(page.getByRole('heading', { name: `Willkommen zu ${title}!` })).toBeVisible();
-	await expect(page.getByText('Lieber ohne Anmeldung fortfahren?')).toBeVisible();
-	await page.getByRole('link', { name: 'Ohne Konto weiter' }).click();
 	await ready(page);
 	await expect(page.getByRole('heading', { name: 'Wer bist du?' })).toBeVisible();
+	await expect(page.getByText('Schon ein Konto?')).toBeVisible();
 }
 
 test('guests register without an account – name and e-mail at the end', async ({
@@ -59,7 +57,7 @@ test('guests register without an account – name and e-mail at the end', async 
 	browser
 }) => {
 	const slug = await organizerEvent(browser, 'Herbstfreizeit');
-	await startAsGuest(page, slug, 'Herbstfreizeit');
+	await startAsGuest(page, slug);
 
 	// the questions come first, who you are last
 	const order = await page
@@ -111,7 +109,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	const ownerCtx = await browser.newContext();
 	const kim = await loginAs(ownerCtx, 'Kim Konto');
 
-	await startAsGuest(page, slug, 'Waldwoche');
+	await startAsGuest(page, slug);
 	await answerQuestions(page);
 	await page.getByLabel('Name', { exact: true }).fill('Jemand Anderes');
 	await page.getByLabel('E-Mail', { exact: true }).fill(kim.email);
@@ -134,7 +132,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	await expect(ownerPage.getByText('✓ Du bist dabei!')).toBeVisible();
 
 	// a second time with the same address: it can't be changed without logging in
-	await startAsGuest(page, slug, 'Waldwoche');
+	await startAsGuest(page, slug);
 	await answerQuestions(page);
 	await page.getByLabel('Name', { exact: true }).fill('Noch Jemand');
 	await page.getByLabel('E-Mail', { exact: true }).fill(kim.email);
@@ -147,7 +145,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	await ownerPage.getByRole('link', { name: 'Leider doch nicht' }).click();
 	await ownerPage.getByRole('button', { name: 'Absagen' }).click();
 	await expect.poll(() => activeRegistrations(kim.userId, slug)).toBe(0);
-	await startAsGuest(page, slug, 'Waldwoche');
+	await startAsGuest(page, slug);
 	await answerQuestions(page);
 	await page.getByLabel('Name', { exact: true }).fill('Noch Jemand');
 	await page.getByLabel('E-Mail', { exact: true }).fill(kim.email);
@@ -167,7 +165,7 @@ test('the real owner of a guest address takes the account over by magic link', a
 	const email = uniqueEmail('uebernahme');
 
 	// somebody registers with this address and even sets a password
-	await startAsGuest(page, slug, 'Sommerlager');
+	await startAsGuest(page, slug);
 	await answerQuestions(page);
 	await page.getByLabel('Name', { exact: true }).fill('Fremde Person');
 	await page.getByLabel('E-Mail', { exact: true }).fill(email);

@@ -54,11 +54,9 @@
 		ev.state === 'open' || (answering && (!!reg || myReply?.status === 'maybe'))
 	);
 	const showReply = $derived((chosen === 'maybe' && canMaybe) || (chosen === 'no' && answering));
-	// Guests: via "continue without logging in" – or back from the server with an error (a plain
-	// form post goes to "?/register" and loses "?guest" on the way).
-	const guestMode = $derived(
-		!data.loggedIn && (data.guest || (!!form && 'guestName' in form && chosen === 'yes'))
-	);
+	// Not logged in, „Ich bin dabei“: straight into the form without an account (docs/konzept.md 5).
+	// `chosen` also covers a failed post – that goes to "?/register" and loses "?answer" on the way.
+	const guestMode = $derived(!data.loggedIn && (data.guest || chosen === 'yes'));
 	const showForm = $derived(
 		(data.loggedIn &&
 			((reg && editing && canEditTravel) || (!reg && canRegister && chosen === 'yes'))) ||
@@ -101,7 +99,7 @@
 		!!form && 'daysError' in form && !!form.daysError && chosen !== 'yes'
 	);
 	const loginHref = $derived(`/login?next=${encodeURIComponent(`/e/${ev.slug}`)}`);
-	/** „Ich bin dabei“ without being logged in: back to the open form after logging in */
+	/** „Schon ein Konto?“ above the guest form: back to the open form after logging in */
 	const joinLoginHref = $derived(
 		`/login?next=${encodeURIComponent(`/e/${ev.slug}?answer=yes#registration`)}`
 	);
@@ -301,6 +299,13 @@
 			</h2>
 			{#if reg}<p class="muted small">{m.registration_editing_hint()}</p>{/if}
 			{#if !reg && data.full}<p class="notice">{m.waitlist_full_hint()}</p>{/if}
+			{#if guestMode}
+				<p class="have-account">
+					{m.guest_have_account()}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- login with return path -->
+					<a href={joinLoginHref}>{m.guest_have_account_login()}</a>
+				</p>
+			{/if}
 			<RegistrationForm
 				fields={data.fields}
 				answers={reg?.answers ?? data.registration?.answers ?? {}}
@@ -339,7 +344,7 @@
 			<div class="choices">
 				{#if canRegister}
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved path plus query -->
-					<a class="btn btn-primary" href={data.loggedIn ? answerHref('yes') : joinLoginHref}
+					<a class="btn btn-primary" href={answerHref('yes')}
 						>✓ {myReply.status === 'declined' ? m.reply_yes_after_all() : m.reply_yes_button()}</a
 					>
 				{/if}
@@ -358,9 +363,7 @@
 			<p>{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
 			<div class="choices">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved path plus query -->
-				<a class="btn btn-primary" href={data.loggedIn ? answerHref('yes') : joinLoginHref}
-					>✓ {m.public_join_button()}</a
-				>
+				<a class="btn btn-primary" href={answerHref('yes')}>✓ {m.public_join_button()}</a>
 				<a class="btn" href={answerHref('maybe')}>? {m.reply_maybe_button()}</a>
 				<a class="btn" href={answerHref('no')}>✗ {m.reply_no_button()}</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -500,6 +503,16 @@
 
 	.yes.no {
 		color: var(--text-muted);
+	}
+
+	.have-account {
+		padding: var(--space-3);
+		border-radius: var(--radius);
+		background: var(--surface-2);
+	}
+
+	.have-account a {
+		font-weight: 600;
 	}
 
 	.days-line {

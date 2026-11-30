@@ -42,13 +42,13 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	})();
 	const slug = createEvent(owner.userId, { title: 'Pfingstlager', fields: FIELDS });
 
-	// Not logged in → login link keeps the way back
+	// Not logged in → straight to the form, no account needed
 	const anon = await browser.newContext({ locale: 'de-DE' });
 	const anonPage = await anon.newPage();
 	await anonPage.goto(`/e/${slug}`);
 	await expect(anonPage.getByRole('link', { name: 'Ich bin dabei' })).toHaveAttribute(
 		'href',
-		`/login?next=${encodeURIComponent(`/e/${slug}?answer=yes#registration`)}`
+		`/e/${slug}?answer=yes#registration`
 	);
 	await anon.close();
 

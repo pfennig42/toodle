@@ -30,6 +30,11 @@
 		if (step === 'password') passwordInput?.focus();
 	});
 
+	/** Back to the event's form, without an account */
+	const guestHref = $derived(
+		data.event ? resolve('/e/[slug]', { slug: data.event.slug }) + '?answer=yes#registration' : null
+	);
+
 	const submit = () => {
 		pending = true;
 		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
@@ -118,13 +123,12 @@
 			<button class="btn btn-primary" disabled={pending}>{m.login_continue()}</button>
 		</form>
 		{#if data.event}
-			<p class="alt">
+			<!-- as prominent as logging in: most people only want to register (docs/konzept.md 5) -->
+			<div class="alt">
 				<span class="muted">{m.login_guest_question()}</span>
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
-				<a href={resolve('/e/[slug]', { slug: data.event.slug }) + '?guest#registration'}
-					>{m.login_guest_link()}</a
-				>
-			</p>
+				<a class="btn" href={guestHref}>{m.login_guest_link()}</a>
+			</div>
 		{/if}
 	{/if}
 </section>

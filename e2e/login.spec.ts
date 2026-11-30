@@ -68,8 +68,19 @@ test('after logging in from an event page you are back at the event, form open',
 
 	await page.goto(`/e/${slug}`);
 	await ready(page);
+	// „Ich bin dabei“ opens the form without an account – logging in is the line above it
 	await page.getByRole('link', { name: 'Ich bin dabei' }).click();
 	await ready(page);
+	await page
+		.locator('p', { hasText: 'Schon ein Konto?' })
+		.getByRole('link', { name: 'Anmelden' })
+		.click();
+	await ready(page);
+	await expect(page.getByRole('heading', { name: 'Willkommen zu Herbstfest!' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Ohne Konto anmelden' })).toHaveAttribute(
+		'href',
+		`/e/${slug}?answer=yes#registration`
+	);
 	await page.getByLabel('E-Mail').fill(paula.email);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByLabel('Passwort').fill('geheim-und-lang');

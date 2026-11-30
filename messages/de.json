@@ -28,8 +28,8 @@
 	"login_intro": "Mit deiner E-Mail-Adresse. Neu hier? Dann entsteht dein Konto automatisch.",
 	"login_welcome_title": "Willkommen zu {title}!",
 	"login_welcome_intro": "Gib bitte deine E-Mail-Adresse an, wenn du ein Konto hast oder eines erstellen möchtest:",
-	"login_guest_question": "Lieber ohne Anmeldung fortfahren?",
-	"login_guest_link": "Ohne Konto weiter",
+	"login_guest_question": "Kein Konto? Brauchst du auch nicht.",
+	"login_guest_link": "Ohne Konto anmelden",
 	"guest_title": "Wer bist du?",
 	"guest_hint": "An deine E-Mail-Adresse schicken wir dir alle Infos zur Veranstaltung. Ein Passwort brauchst du nicht.",
 	"guest_error_name": "Bitte gib deinen Namen an.",
@@ -753,5 +753,7 @@
 	"push_maybe_body": "Bist du dabei? Sag kurz Bescheid.",
 	"rides_return_unsure": "Rückfahrt noch unsicher",
 	"rides_arrival_unsure": "Anreise noch unsicher",
-	"days_error_maybe": "Bitte wähle für jeden Tag eine Antwort. Mindestens ein Tag braucht ? – sonst nimm „Leider nicht“."
+	"days_error_maybe": "Bitte wähle für jeden Tag eine Antwort. Mindestens ein Tag braucht ? – sonst nimm „Leider nicht“.",
+	"guest_have_account": "Schon ein Konto?",
+	"guest_have_account_login": "Anmelden"
 }
