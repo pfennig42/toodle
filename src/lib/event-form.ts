@@ -1,4 +1,5 @@
 import { splitLocal, utcToZoned, DEFAULT_TIMEZONE } from './datetime.js';
+import { isAttendeeVisibility, type AttendeeVisibility } from './attendee-visibility.js';
 import { isRideVisibility, type RideVisibility } from './ride-visibility.js';
 
 export type EventFormValues = {
@@ -18,6 +19,7 @@ export type EventFormValues = {
 	capacity: string;
 	contactEmail: string;
 	rideVisibility: RideVisibility;
+	attendeeVisibility: AttendeeVisibility;
 };
 
 type EventLike = {
@@ -35,6 +37,7 @@ type EventLike = {
 	capacity: number | null;
 	contactEmail: string | null;
 	rideVisibility: RideVisibility;
+	attendeeVisibility: AttendeeVisibility;
 	startHasTime: boolean;
 	endHasTime: boolean;
 	deadlineHasTime: boolean;
@@ -66,7 +69,8 @@ export function formValuesFromEvent(e: EventLike, fallbackEmail = ''): EventForm
 		timezone: e.timezone,
 		capacity: e.capacity?.toString() ?? '',
 		contactEmail: e.contactEmail ?? fallbackEmail,
-		rideVisibility: e.rideVisibility
+		rideVisibility: e.rideVisibility,
+		attendeeVisibility: e.attendeeVisibility
 	};
 }
 
@@ -76,6 +80,7 @@ export function formValuesFromForm(form: FormData): EventFormValues {
 	const lat = Number(form.get('lat'));
 	const lon = Number(form.get('lon'));
 	const visibility = s('rideVisibility');
+	const attendees = s('attendeeVisibility');
 	return {
 		title: s('title'),
 		description: s('description'),
@@ -93,7 +98,8 @@ export function formValuesFromForm(form: FormData): EventFormValues {
 		deadlineTime: s('deadlineTime'),
 		capacity: s('capacity'),
 		contactEmail: s('contactEmail'),
-		rideVisibility: isRideVisibility(visibility) ? visibility : 'public'
+		rideVisibility: isRideVisibility(visibility) ? visibility : 'public',
+		attendeeVisibility: isAttendeeVisibility(attendees) ? attendees : 'participants'
 	};
 }
 
@@ -112,5 +118,7 @@ export const emptyFormValues = (contactEmail = ''): EventFormValues => ({
 	deadlineTime: '',
 	capacity: '',
 	contactEmail,
-	rideVisibility: 'public'
+	rideVisibility: 'public',
+	// new events: friends see who is coming (docs/konzept.md 4.9)
+	attendeeVisibility: 'participants'
 });

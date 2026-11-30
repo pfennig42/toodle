@@ -24,6 +24,7 @@
 			errors={form?.errors ?? []}
 			submitLabel={m.save()}
 			savedVisibility={data.savedVisibility}
+			savedAttendees={data.savedAttendees}
 			registrations={data.registrations}
 			offerNotify={data.event.status === 'published' && data.registrations > 0}
 		/>

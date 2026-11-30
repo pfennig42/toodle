@@ -259,7 +259,8 @@ Klärt noch: Mia (Sa ?)
 Kann nicht: Lea, Tom
 ```
 
-Die Warteliste erscheint nicht. Im Formular steht „Mich in der Liste ‚Wer kommt?‘ zeigen“ (Standard: an) – wer
+Ältere Anmeldungen ohne Tagesangaben bekommen ihre Tage aus An- und Abreise. Konten ohne Namen erscheinen als
+„Ohne Namen“ (nie mit der E-Mail-Adresse). Die Warteliste erscheint nicht. Im Formular steht „Mich in der Liste ‚Wer kommt?‘ zeigen“ (Standard: an) – wer
 das abwählt, zählt nur in der Anzahl mit. Auf der Event-Seite wird „3 sind schon dabei“ zum Link, der die Liste
 aufklappt; ohne Zugriff bleibt es reiner Text. Gefiltert wird auf dem Server.
 
@@ -337,7 +338,7 @@ registration    id, event_id, user_id, status (active|waitlisted|maybe|declined|
                 show_in_list, comment, queued_at, created_at, updated_at
                 -- days: { "2026-12-11": "yes"|"maybe"|"no", … } nur bei mehrtägigen Events;
                 -- withdrawn = von der Orga entfernt
-guest_reply     id, event_id, name, status (maybe|declined), days(json), comment, token_hash
+guest_reply     id, event_id, name, status (maybe|declined), days(json), show_in_list, comment, token_hash
                 -- nur Name, ohne Konto; das Gerät hält den Token im Cookie
 login_token     … code_hash, code_attempts
 answer          registration_id, field_id, value(json)

@@ -2,6 +2,7 @@ import type { DayAnswer, DayAnswers } from '../attendance';
 import { describe, expect, it } from 'vitest';
 import { zonedToUtc } from '../datetime.js';
 import {
+	attendanceDays,
 	dayPlans,
 	eventDays,
 	modeCounts,
@@ -176,6 +177,20 @@ describe('dayPlans', () => {
 		]);
 		expect(plan.map((d) => d.present)).toEqual([1, 1, 0]);
 		expect(plan.map((d) => d.maybe)).toEqual([2, 1, 2]);
+	});
+
+	it('gives the days of registrations without per-day answers from arrival and departure', () => {
+		const ben = people[1]; // Saturday only
+		expect(attendanceDays(ben, ev)).toEqual({
+			'2027-07-16': 'no',
+			'2027-07-17': 'yes',
+			'2027-07-18': 'no'
+		});
+		const own = {
+			...ben,
+			days: { '2027-07-16': 'yes', '2027-07-17': 'maybe', '2027-07-18': 'no' } as const
+		};
+		expect(attendanceDays(own, ev)).toBe(own.days);
 	});
 
 	it('counts early arrivals on the first day', () => {

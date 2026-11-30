@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allDays, attendingSpan, daysFor, onlyLess, parseDays, replyOf } from './attendance';
+import { widensAttendees } from './attendee-visibility';
+import { canSeeAttendees } from './server/attendees-rules';
 
 const fd = (entries: [string, string][]) => {
 	const f = new FormData();
@@ -74,5 +76,22 @@ describe('daysFor', () => {
 		expect(daysFor({ a: 'yes' }, ['a', 'b'])).toBeNull();
 		expect(daysFor({ a: 'yes' }, ['a'])).toBeNull();
 		expect(daysFor(null, ['a', 'b'])).toBeNull();
+	});
+});
+
+describe('attendee visibility', () => {
+	it('widens from off to participants to public', () => {
+		expect(widensAttendees('off', 'participants')).toBe(true);
+		expect(widensAttendees('participants', 'public')).toBe(true);
+		expect(widensAttendees('public', 'off')).toBe(false);
+	});
+	it('shows the list to organizers always, otherwise as set', () => {
+		const stranger = { organizer: false, answered: false };
+		const answered = { organizer: false, answered: true };
+		expect(canSeeAttendees('off', { organizer: true, answered: false })).toBe(true);
+		expect(canSeeAttendees('off', answered)).toBe(false);
+		expect(canSeeAttendees('participants', stranger)).toBe(false);
+		expect(canSeeAttendees('participants', answered)).toBe(true);
+		expect(canSeeAttendees('public', stranger)).toBe(true);
 	});
 });

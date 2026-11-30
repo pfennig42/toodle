@@ -3,6 +3,8 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { allDays, replyOf, type DayAnswers } from '#lib/attendance.js';
 	import DayPicker from './DayPicker.svelte';
+	import ListOptIn from './ListOptIn.svelte';
+	import type { AttendeeVisibility } from '#lib/attendee-visibility.js';
 
 	/**
 	 * „Muss ich noch klären“ / „leider nicht“ (docs/konzept.md 4.8): no form, no travel – the days
@@ -15,6 +17,8 @@
 		comment = '',
 		guest = null,
 		daysError = false,
+		listVisibility = 'off',
+		showInList = true,
 		cancelHref
 	}: {
 		answer: 'maybe' | 'no';
@@ -24,6 +28,9 @@
 		/** not logged in: name (and for „klär ich noch“ an optional e-mail for the reminder) */
 		guest?: { name: string; email: string; errors: { name?: boolean; email?: boolean } } | null;
 		daysError?: boolean;
+		/** the event has „Wer kommt?“: ask whether to be in it */
+		listVisibility?: AttendeeVisibility;
+		showInList?: boolean;
 		cancelHref: string;
 	} = $props();
 
@@ -120,6 +127,8 @@
 		>
 		<textarea name="comment" rows="2" maxlength="2000" bind:value={commentText}></textarea>
 	</label>
+
+	<ListOptIn visibility={listVisibility} checked={showInList} />
 
 	<div class="actions">
 		<button class="btn btn-primary" disabled={pending}>

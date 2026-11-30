@@ -36,6 +36,7 @@ export function saveGuestReply(
 		status: 'maybe' | 'declined';
 		days: DayAnswers | null;
 		comment: string;
+		showInList?: boolean;
 	}
 ) {
 	const existing = guestReplyFromCookie(input.eventId, cookies);
@@ -44,6 +45,7 @@ export function saveGuestReply(
 		status: input.status,
 		days: input.days,
 		comment: input.comment,
+		...(input.showInList === undefined ? {} : { showInList: input.showInList }),
 		updatedAt: new Date()
 	};
 	if (existing) {

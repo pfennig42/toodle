@@ -97,6 +97,7 @@ export function createEvent(
 		rideVisibility?: 'public' | 'matched' | 'internal';
 		deadlinePassed?: boolean;
 		startsInDays?: number;
+		attendeeVisibility?: 'off' | 'participants' | 'public';
 	}
 ) {
 	const db = new Database(DB_PATH);
@@ -106,9 +107,9 @@ export function createEvent(
 	const day = 86400;
 	db.prepare(
 		`insert into event (id, slug, title, description, location_name, location_address, location_area, lat, lon,
-		 starts_at, ends_at, timezone, registration_deadline, registration_closed, capacity, contact_email, ride_visibility, status, created_by, created_at, updated_at)
+		 starts_at, ends_at, timezone, registration_deadline, registration_closed, capacity, contact_email, ride_visibility, attendee_visibility, status, created_by, created_at, updated_at)
 		 values (?, ?, ?, '', 'Jugendhof Waldheim', 'Am Wald 3, 57000 Waldheim', 'Waldheim', 50.9, 8.1,
-		 ?, ?, 'Europe/Berlin', ?, 0, ?, 'orga@example.org', ?, 'published', ?, ?, ?)`
+		 ?, ?, 'Europe/Berlin', ?, 0, ?, 'orga@example.org', ?, ?, 'published', ?, ?, ?)`
 	).run(
 		id,
 		slug,
@@ -118,6 +119,7 @@ export function createEvent(
 		opts.deadlinePassed ? now - day : null,
 		opts.capacity ?? null,
 		opts.rideVisibility ?? 'public',
+		opts.attendeeVisibility ?? 'off',
 		ownerId,
 		now,
 		now

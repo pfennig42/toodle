@@ -36,6 +36,7 @@ import {
 	parseName
 } from '#lib/server/profile.js';
 import { eventDays } from '#lib/server/planning.js';
+import { attendeeList, canSeeAttendees } from '#lib/server/attendees.js';
 import { normalizeEmail } from '#lib/server/auth/validation.js';
 import { dropGuestReply, guestReplyFromCookie, saveGuestReply } from '#lib/server/guest-replies.js';
 import { parseAnswers, parseTravel } from '#lib/server/registration-rules.js';
@@ -107,6 +108,14 @@ function countDrivers(eventId: string) {
 			)
 			.get()?.n ?? 0
 	);
+}
+
+/**
+ * „Mich in der Liste zeigen“ – only asked when the event has the list; otherwise undefined
+ * (leave it as it is).
+ */
+function parseShowInList(form: FormData): boolean | undefined {
+	return form.get('showInListAsked') ? form.get('showInList') === 'on' : undefined;
 }
 
 /** The event's days – only for events over several days (one day: no per-day answers). */
@@ -219,6 +228,11 @@ export const load: PageServerLoad = ({ params, locals, url, cookies }) => {
 	// name-only answer from this device (no account)
 	const reply = me ? null : guestReplyFromCookie(e.id, cookies);
 	const answer = url.searchParams.get('answer');
+	// „Wer kommt?“ – for the organizers, and as the event says (docs/konzept.md 4.9)
+	const answered = !!reply || (!!reg && reg.status !== 'withdrawn');
+	const attendees = canSeeAttendees(e.attendeeVisibility, { organizer, answered })
+		? attendeeList(e)
+		: null;
 
 	return {
 		event: {
@@ -290,6 +304,12 @@ export const load: PageServerLoad = ({ params, locals, url, cookies }) => {
 		days,
 		/** the answer picked via the three buttons (?answer=yes|maybe|no) */
 		answer: isReply(answer) ? answer : null,
+		/** names and days of who is coming – null when this visitor may not see them */
+		attendees,
+		/** the list exists: the forms ask whether to be in it */
+		attendeeVisibility: e.attendeeVisibility,
+		/** in the list so far (new answers: yes) */
+		showInList: reg ? reg.showInList : (reply?.showInList ?? true),
 		guestReply: reply && {
 			name: reply.name,
 			status: reply.status,
@@ -411,7 +431,8 @@ export const actions: Actions = {
 			legs: travel.legs,
 			placesToSave: ownsAccount ? travel.placesToSave : [],
 			status,
-			days: dayAnswers
+			days: dayAnswers,
+			showInList: parseShowInList(form)
 		});
 		// registered properly now: an earlier name-only answer from this device goes
 		if (guest) dropGuestReply(e.id, cookies);
@@ -450,6 +471,7 @@ export const actions: Actions = {
 		const comment = String(form.get('comment') ?? '')
 			.trim()
 			.slice(0, COMMENT_MAX);
+		const showInList = parseShowInList(form);
 
 		// Not logged in: a name – and for „klär ich noch“ optionally an e-mail for the reminder.
 		const rawName = String(form.get('guestName') ?? '');
@@ -499,19 +521,40 @@ export const actions: Actions = {
 		}
 
 		if (me) {
-			const was = saveReply({ eventId: e.id, userId: me.id, status, days: dayAnswers, comment });
+			const was = saveReply({
+				eventId: e.id,
+				userId: me.id,
+				status,
+				days: dayAnswers,
+				comment,
+				showInList
+			});
 			// a place is free: the waiting list moves up
 			if (was === 'active') void notifyPromoted(e.id, promoteWaitlist(e.id));
 		} else if (email) {
 			const account = guestAccount(name!, email, locals.locale);
-			saveReply({ eventId: e.id, userId: account.userId, status, days: dayAnswers, comment });
+			saveReply({
+				eventId: e.id,
+				userId: account.userId,
+				status,
+				days: dayAnswers,
+				comment,
+				showInList
+			});
 			dropGuestReply(e.id, cookies);
 			// a new silent account: this device stays logged in. An existing one: not (see guests.ts) –
 			// the answer is saved there, the person logs in to change it.
 			if (!account.created) return { replied: status, knownAccount: true };
 			createSession(account.userId, cookies);
 		} else {
-			saveGuestReply(cookies, { eventId: e.id, name: name!, status, days: dayAnswers, comment });
+			saveGuestReply(cookies, {
+				eventId: e.id,
+				name: name!,
+				status,
+				days: dayAnswers,
+				comment,
+				showInList
+			});
 		}
 		redirect(303, `/e/${e.slug}#registration`);
 	}

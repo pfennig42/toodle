@@ -48,6 +48,10 @@ export type OrgaParticipant = {
 	nameOnly: boolean;
 	/** per-day answers (events over several days) */
 	days: DayAnswers | null;
+	/** shown by name in „Wer kommt?“ */
+	showInList: boolean;
+	/** false: the account has no name – `name` is made up from the e-mail address */
+	named: boolean;
 	/** 1-based place on the waiting list (null unless waiting) */
 	waitlistPosition: number | null;
 	comment: string;
@@ -73,6 +77,7 @@ export function listParticipants(eventId: string): OrgaParticipant[] {
 			email: user.email,
 			status: registration.status,
 			days: registration.days,
+			showInList: registration.showInList,
 			queuedAt: registration.queuedAt,
 			comment: registration.comment,
 			createdAt: registration.createdAt,
@@ -91,6 +96,8 @@ export function listParticipants(eventId: string): OrgaParticipant[] {
 		status: r.status,
 		nameOnly: true,
 		days: r.days,
+		showInList: r.showInList,
+		named: true,
 		waitlistPosition: null,
 		comment: r.comment,
 		createdAt: r.createdAt,
@@ -159,6 +166,8 @@ export function listParticipants(eventId: string): OrgaParticipant[] {
 		status: r.status,
 		nameOnly: false,
 		days: r.days,
+		showInList: r.showInList,
+		named: r.name !== null,
 		waitlistPosition: queue.has(r.id) ? queue.get(r.id)! : null,
 		comment: r.comment,
 		createdAt: r.createdAt,

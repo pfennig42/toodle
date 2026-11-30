@@ -88,6 +88,8 @@ export function saveRegistration(input: {
 	status?: 'active' | 'waitlisted';
 	/** per-day answers (events over several days) */
 	days?: DayAnswers | null;
+	/** „Wer kommt?“ – undefined: as before (new: shown) */
+	showInList?: boolean;
 }) {
 	db.transaction(() => {
 		const now = new Date();
@@ -106,6 +108,7 @@ export function saveRegistration(input: {
 					queuedAt,
 					comment: input.comment,
 					days: input.days ?? null,
+					...(input.showInList === undefined ? {} : { showInList: input.showInList }),
 					updatedAt: now
 				})
 				.where(eq(registration.id, reg.id))
@@ -118,6 +121,7 @@ export function saveRegistration(input: {
 					userId: input.userId,
 					comment: input.comment,
 					days: input.days ?? null,
+					showInList: input.showInList ?? true,
 					status,
 					queuedAt
 				})
@@ -218,6 +222,7 @@ export function saveReply(input: {
 	status: 'maybe' | 'declined';
 	days: DayAnswers | null;
 	comment: string;
+	showInList?: boolean;
 }): string | null {
 	return db.transaction(() => {
 		const now = new Date();
@@ -230,6 +235,7 @@ export function saveReply(input: {
 			status: input.status,
 			days: input.days,
 			comment: input.comment,
+			...(input.showInList === undefined ? {} : { showInList: input.showInList }),
 			queuedAt: null,
 			updatedAt: now
 		};

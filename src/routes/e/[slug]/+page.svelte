@@ -8,6 +8,7 @@
 	import RegistrationForm from '#lib/components/RegistrationForm.svelte';
 	import RegistrationSummary from '#lib/components/RegistrationSummary.svelte';
 	import ReplyForm from '#lib/components/ReplyForm.svelte';
+	import AttendeeList from '#lib/components/AttendeeList.svelte';
 	import { daysLine } from '#lib/attendance-labels.js';
 	import type { PageProps } from './$types';
 
@@ -177,7 +178,12 @@
 					</span>
 				</li>
 			{/if}
-			{#if crowd}
+			{#if data.attendees}
+				<li>
+					<Icon name="users" size={20} />
+					<AttendeeList list={data.attendees} summary={crowd || m.attendees_title()} />
+				</li>
+			{:else if crowd}
 				<li>
 					<Icon name="users" size={20} />
 					<span>{crowd}</span>
@@ -238,6 +244,8 @@
 				comment={myReply?.comment ?? ''}
 				guest={replyGuest}
 				daysError={replyDaysError}
+				listVisibility={data.attendeeVisibility}
+				showInList={data.showInList}
 				cancelHref={pageHref}
 			/>
 		{:else if reg && !editing}
@@ -326,6 +334,8 @@
 				days={data.days}
 				dayAnswers={reg?.days ?? data.registration?.days ?? null}
 				daysError={formErrors.days}
+				listVisibility={data.attendeeVisibility}
+				showInList={data.showInList}
 				oncancel={reg ? () => (editing = false) : undefined}
 			/>
 		{:else if myReply}

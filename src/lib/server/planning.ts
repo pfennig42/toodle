@@ -147,6 +147,40 @@ export function summarizeFields(fields: PlanningField[], people: PlanningPerson[
 	return out;
 }
 
+/**
+ * Is somebody there on `day`, judging by arrival and departure? Also when arrival and departure
+ * are the same instant on this day; arrivals before the first day count on the first day.
+ */
+function presentOn(stay: Stay, day: string, days: string[], tz: string): boolean {
+	const start = zonedToUtc(`${day}T00:00`, tz)!;
+	const end = zonedToUtc(`${nextDay(day)}T00:00`, tz)!;
+	const arriveDay = utcToZoned(stay.arrive, tz).slice(0, 10);
+	const clamped =
+		arriveDay < days[0]
+			? days[0]
+			: arriveDay > days[days.length - 1]
+				? days[days.length - 1]
+				: arriveDay;
+	return (stay.arrive < end && stay.leave > start) || clamped === day;
+}
+
+/**
+ * The days somebody is there: their own per-day answers – or, for registrations from before
+ * those existed, what arrival and departure say.
+ */
+export function attendanceDays(
+	person: Pick<PlanningPerson, 'legs' | 'days'>,
+	ev: { startsAt: Date; endsAt: Date; timezone: string; point: Point | null },
+	travel: TravelTime = straightLine
+): DayAnswers {
+	const days = eventDays(ev.startsAt, ev.endsAt, ev.timezone);
+	if (person.days && days.every((d) => person.days![d])) return person.days;
+	const stay = stayOf(person, ev, travel);
+	return Object.fromEntries(
+		days.map((d) => [d, presentOn(stay, d, days, ev.timezone) ? 'yes' : 'no'])
+	);
+}
+
 export type DayPlan = {
 	day: string;
 	present: number;
@@ -179,13 +213,9 @@ export function dayPlans(
 		day < days[0] ? days[0] : day > days[days.length - 1] ? days[days.length - 1] : day;
 
 	return days.map((day) => {
-		const start = dayStart(day);
 		const end = dayStart(nextDay(day));
 		const present = stays.filter(({ person, stay }) =>
-			person.days?.[day]
-				? person.days[day] === 'yes'
-				: // also present when arrival and departure are the same instant on this day
-					(stay.arrive < end && stay.leave > start) || clamp(localDay(stay.arrive)) === day
+			person.days?.[day] ? person.days[day] === 'yes' : presentOn(stay, day, days, ev.timezone)
 		);
 		const maybe =
 			people.filter((p) => p.days?.[day] === 'maybe').length +

@@ -2,6 +2,7 @@ import type { DayAnswers } from '../../attendance.js';
 import { CONTACT_KINDS } from '../../contacts.js';
 import { FIELD_TYPES, TRAVEL_DIRECTIONS, type FieldConfig } from '../../forms.js';
 import { CAR_STATUSES, TRAVEL_MODES, type AnswerValue } from '../../registration.js';
+import { ATTENDEE_VISIBILITIES } from '../../attendee-visibility.js';
 import { RIDE_VISIBILITIES } from '../../ride-visibility.js';
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -168,6 +169,10 @@ export const event = sqliteTable(
 		rideVisibility: text('ride_visibility', { enum: RIDE_VISIBILITIES })
 			.notNull()
 			.default('public'),
+		/** „Wer kommt?“ (docs/konzept.md 4.9) – events from before the list stay 'off' */
+		attendeeVisibility: text('attendee_visibility', { enum: ATTENDEE_VISIBILITIES })
+			.notNull()
+			.default('off'),
 		status: text('status', { enum: EVENT_STATUSES }).notNull().default('draft'),
 		createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
 		createdAt: createdAt(),
@@ -277,6 +282,8 @@ export const registration = sqliteTable(
 		comment: text('comment').notNull().default(''),
 		/** Per-day answers for events over several days; null for single days and older entries */
 		days: text('days', { mode: 'json' }).$type<DayAnswers>(),
+		/** shown by name in „Wer kommt?“ (docs/konzept.md 4.9) */
+		showInList: integer('show_in_list', { mode: 'boolean' }).notNull().default(true),
 		/** When the person joined the waiting list – the order in which people move up */
 		queuedAt: integer('queued_at', { mode: 'timestamp' }),
 		createdAt: createdAt(),
@@ -368,6 +375,7 @@ export const guestReply = sqliteTable(
 		name: text('name').notNull(),
 		status: text('status', { enum: GUEST_REPLY_STATUSES }).notNull(),
 		days: text('days', { mode: 'json' }).$type<DayAnswers>(),
+		showInList: integer('show_in_list', { mode: 'boolean' }).notNull().default(true),
 		comment: text('comment').notNull().default(''),
 		tokenHash: text('token_hash').notNull().unique(),
 		createdAt: createdAt(),

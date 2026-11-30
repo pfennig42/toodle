@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { formValuesFromEvent, formValuesFromForm } from '#lib/event-form.js';
 import { widensVisibility } from '#lib/ride-visibility.js';
+import { widensAttendees } from '#lib/attendee-visibility.js';
 import {
 	detailsChange,
 	getEventForOrganizer,
@@ -22,6 +23,7 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 	return {
 		values: formValuesFromEvent(e, locals.user!.email),
 		savedVisibility: e.rideVisibility,
+		savedAttendees: e.attendeeVisibility,
 		registrations: countActiveRegistrations(e.id),
 		copied: url.searchParams.has('copied')
 	};
@@ -42,6 +44,16 @@ export const actions: Actions = {
 		)
 			return fail(400, {
 				errors: ['visibility_widen' as const],
+				values: formValuesFromForm(form)
+			});
+		// likewise for the list „Wer kommt?“ (names and days)
+		if (
+			widensAttendees(e.attendeeVisibility, parsed.details.attendeeVisibility) &&
+			countActiveRegistrations(e.id) > 0 &&
+			form.get('confirmWidenAttendees') !== 'on'
+		)
+			return fail(400, {
+				errors: ['attendees_widen' as const],
 				values: formValuesFromForm(form)
 			});
 		updateEventDetails(e.id, parsed.details);

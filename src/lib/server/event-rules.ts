@@ -1,3 +1,4 @@
+import { isAttendeeVisibility, type AttendeeVisibility } from '../attendee-visibility.js';
 import { dayDifference, isValidTimeZone, zonedDateTime } from '../datetime.js';
 import { isRideVisibility, type RideVisibility } from '../ride-visibility.js';
 import { normalizeEmail } from './auth/validation.js';
@@ -20,6 +21,7 @@ export type EventDetails = {
 	capacity: number | null;
 	contactEmail: string;
 	rideVisibility: RideVisibility;
+	attendeeVisibility: AttendeeVisibility;
 	startHasTime: boolean;
 	endHasTime: boolean;
 	deadlineHasTime: boolean;
@@ -36,7 +38,8 @@ export type DetailsError =
 	| 'capacity'
 	| 'contact_email'
 	| 'timezone'
-	| 'visibility_widen';
+	| 'visibility_widen'
+	| 'attendees_widen';
 
 const str = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 
@@ -102,6 +105,8 @@ export function parseEventDetails(
 
 	const visibilityRaw = str(form, 'rideVisibility');
 	const rideVisibility = isRideVisibility(visibilityRaw) ? visibilityRaw : 'public';
+	const attendeesRaw = str(form, 'attendeeVisibility');
+	const attendeeVisibility = isAttendeeVisibility(attendeesRaw) ? attendeesRaw : 'off';
 
 	if (errors.length) return { ok: false, errors };
 	return {
@@ -121,6 +126,7 @@ export function parseEventDetails(
 			capacity,
 			contactEmail: contactEmail!,
 			rideVisibility,
+			attendeeVisibility,
 			startHasTime: start!.hasTime,
 			endHasTime: end!.hasTime,
 			deadlineHasTime: deadline?.hasTime ?? true

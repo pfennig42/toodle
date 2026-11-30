@@ -118,6 +118,7 @@ export function duplicateEvent(source: Event, userId: string, titleSuffix: strin
 			capacity: source.capacity,
 			contactEmail: source.contactEmail ?? '',
 			rideVisibility: source.rideVisibility,
+			attendeeVisibility: source.attendeeVisibility,
 			startHasTime: source.startHasTime,
 			endHasTime: source.endHasTime,
 			deadlineHasTime: source.deadlineHasTime

@@ -13,6 +13,8 @@
 	import FieldInput from './FieldInput.svelte';
 	import LegEditor from './LegEditor.svelte';
 	import DayPicker from './DayPicker.svelte';
+	import ListOptIn from './ListOptIn.svelte';
+	import type { AttendeeVisibility } from '#lib/attendee-visibility.js';
 	import { untrack } from 'svelte';
 	import { allDays, attendingSpan, type DayAnswers } from '#lib/attendance.js';
 
@@ -45,6 +47,8 @@
 		days = [],
 		dayAnswers = null,
 		daysError = false,
+		listVisibility = 'off',
+		showInList = true,
 		oncancel
 	}: {
 		fields: Field[];
@@ -73,6 +77,9 @@
 		days?: string[];
 		dayAnswers?: DayAnswers | null;
 		daysError?: boolean;
+		/** the event has „Wer kommt?“: ask whether to be in it */
+		listVisibility?: AttendeeVisibility;
+		showInList?: boolean;
 		oncancel?: () => void;
 	} = $props();
 
@@ -244,6 +251,8 @@
 		<span>{m.registration_comment()} <span class="muted">({m.optional()})</span></span>
 		<textarea name="comment" rows="3" maxlength="2000" bind:value={commentText}></textarea>
 	</label>
+
+	<ListOptIn visibility={listVisibility} checked={showInList} />
 
 	{#if guest}
 		<GuestFields name={guest.name} email={guest.email} errors={guest.errors} />

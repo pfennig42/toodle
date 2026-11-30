@@ -8,6 +8,11 @@
 		widensVisibility,
 		type RideVisibility
 	} from '#lib/ride-visibility.js';
+	import {
+		ATTENDEE_VISIBILITIES,
+		widensAttendees,
+		type AttendeeVisibility
+	} from '#lib/attendee-visibility.js';
 	import { onMount, untrack } from 'svelte';
 	import AddressSearch from './AddressSearch.svelte';
 	import DateRangePicker from './DateRangePicker.svelte';
@@ -17,6 +22,7 @@
 		errors = [],
 		submitLabel,
 		savedVisibility = null,
+		savedAttendees = null,
 		registrations = 0,
 		offerNotify = false
 	}: {
@@ -25,6 +31,7 @@
 		submitLabel: string;
 		/** Stored setting of an existing event – to ask before widening it */
 		savedVisibility?: RideVisibility | null;
+		savedAttendees?: AttendeeVisibility | null;
 		registrations?: number;
 		/** published with registrations: offer to tell people about a new date or place */
 		offerNotify?: boolean;
@@ -58,6 +65,15 @@
 	);
 	const askWiden = $derived(
 		!!savedVisibility && registrations > 0 && widensVisibility(savedVisibility, v.rideVisibility)
+	);
+
+	const attendeesText: Record<AttendeeVisibility, [() => string, () => string]> = {
+		off: [m.event_attendees_off, m.event_attendees_off_hint],
+		participants: [m.event_attendees_participants, m.event_attendees_participants_hint],
+		public: [m.event_attendees_public, m.event_attendees_public_hint]
+	};
+	const askWidenAttendees = $derived(
+		!!savedAttendees && registrations > 0 && widensAttendees(savedAttendees, v.attendeeVisibility)
 	);
 
 	const zones = $derived(timeZoneOptions(values.timezone || DEFAULT_TIMEZONE));
@@ -231,6 +247,36 @@
 			</label>
 		{/if}
 		{#if has('visibility_widen')}<span class="error small">{m.event_error_visibility_widen()}</span
+			>{/if}
+	</fieldset>
+
+	<fieldset>
+		<legend>{m.event_attendees()}</legend>
+		<p class="muted small">{m.event_attendees_hint()}</p>
+		<div class="visibility">
+			{#each ATTENDEE_VISIBILITIES as option (option)}
+				{@const [label, hint] = attendeesText[option]}
+				<label class="option">
+					<input
+						type="radio"
+						name="attendeeVisibility"
+						value={option}
+						bind:group={v.attendeeVisibility}
+					/>
+					<span>
+						<strong>{label()}</strong>
+						<span class="muted small">{hint()}</span>
+					</span>
+				</label>
+			{/each}
+		</div>
+		{#if askWidenAttendees}
+			<label class="option confirm">
+				<input type="checkbox" name="confirmWidenAttendees" required />
+				<span class="small">{m.event_attendees_widen_confirm()}</span>
+			</label>
+		{/if}
+		{#if has('attendees_widen')}<span class="error small">{m.event_error_attendees_widen()}</span
 			>{/if}
 	</fieldset>
 
