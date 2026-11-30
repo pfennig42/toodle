@@ -46,7 +46,7 @@ test('the folded map shows the event and the chosen places; a click adds one', a
 		});
 	});
 
-	await page.goto(`/e/${slug}`);
+	await page.goto(`/e/${slug}?answer=yes`);
 	await ready(page);
 	const leg = page.getByRole('group', { name: 'Anreise', exact: true });
 	await leg.getByRole('radio', { name: /Fahrgemeinschaft/ }).click();

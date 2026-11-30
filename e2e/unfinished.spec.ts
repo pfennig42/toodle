@@ -23,7 +23,7 @@ test('an event opened but not registered for stays reachable – from the profil
 	await loginAs(context, 'Mia');
 
 	// a detour to the profile while registering: the way back is offered
-	await page.goto(`/e/${slug}`);
+	await page.goto(`/e/${slug}?answer=yes`);
 	await ready(page);
 	await page.locator('#registration').getByRole('link', { name: 'Ändern' }).click();
 	await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();

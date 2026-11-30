@@ -76,7 +76,7 @@ test('after logging in from an event page you are back at the event, form open',
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
 	// the way back survives the two login steps
-	await page.waitForURL(`**/e/${slug}`);
+	await page.waitForURL(new RegExp(`/e/${slug}\\?answer=yes`));
 	await ready(page);
 	await expect(page.getByLabel('Essenswunsch')).toBeVisible();
 	await page.waitForTimeout(500);

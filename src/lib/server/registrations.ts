@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, ne, count } from 'drizzle-orm';
 import { addLocalDays } from '../datetime.js';
 import type { TravelDirection } from '../forms.js';
+import type { DayAnswers } from '../attendance.js';
 import type { AnswerValue } from '../registration.js';
 import { db } from './db/index.js';
 import { answer, event, pickupOption, registration, travelLeg, type Event } from './db/schema.js';
@@ -85,6 +86,8 @@ export function saveRegistration(input: {
 	placesToSave: PlaceSnapshot[];
 	/** 'waitlisted' when the event is full (the place in the queue is kept on later edits) */
 	status?: 'active' | 'waitlisted';
+	/** per-day answers (events over several days) */
+	days?: DayAnswers | null;
 }) {
 	db.transaction(() => {
 		const now = new Date();
@@ -98,7 +101,13 @@ export function saveRegistration(input: {
 			status === 'waitlisted' ? (reg?.status === 'waitlisted' ? reg.queuedAt : now) : null;
 		if (reg) {
 			db.update(registration)
-				.set({ status, queuedAt, comment: input.comment, updatedAt: now })
+				.set({
+					status,
+					queuedAt,
+					comment: input.comment,
+					days: input.days ?? null,
+					updatedAt: now
+				})
 				.where(eq(registration.id, reg.id))
 				.run();
 		} else {
@@ -108,6 +117,7 @@ export function saveRegistration(input: {
 					eventId: input.eventId,
 					userId: input.userId,
 					comment: input.comment,
+					days: input.days ?? null,
 					status,
 					queuedAt
 				})
@@ -197,12 +207,40 @@ export function shiftTravelDays(
 	});
 }
 
-export function withdrawRegistration(eventId: string, userId: string) {
-	db.update(registration)
-		.set({ status: 'withdrawn', queuedAt: null, updatedAt: new Date() })
-		.where(and(eq(registration.eventId, eventId), eq(registration.userId, userId)))
-		.run();
-	cleanupRideLinks(eventId);
+/**
+ * „Klär ich noch“ or „leider nicht“ (docs/konzept.md 4.8). Answers and travel plans stay (for the
+ * organizers, and in case the person comes after all); a place or a spot in the queue is given up.
+ * Returns the status before – the caller lets the waiting list move up if a place got free.
+ */
+export function saveReply(input: {
+	eventId: string;
+	userId: string;
+	status: 'maybe' | 'declined';
+	days: DayAnswers | null;
+	comment: string;
+}): string | null {
+	return db.transaction(() => {
+		const now = new Date();
+		const reg = db
+			.select()
+			.from(registration)
+			.where(and(eq(registration.eventId, input.eventId), eq(registration.userId, input.userId)))
+			.get();
+		const values = {
+			status: input.status,
+			days: input.days,
+			comment: input.comment,
+			queuedAt: null,
+			updatedAt: now
+		};
+		if (reg) db.update(registration).set(values).where(eq(registration.id, reg.id)).run();
+		else
+			db.insert(registration)
+				.values({ eventId: input.eventId, userId: input.userId, ...values })
+				.run();
+		cleanupRideLinks(input.eventId);
+		return reg?.status ?? null;
+	});
 }
 
 /* --------------------------------------------------------------- waiting list */
@@ -268,16 +306,23 @@ export function activateRegistration(registrationId: string) {
 		.run();
 }
 
-/** Events the user is registered for (or waiting for a place) – for the dashboard. */
+/** Events the user is registered for (waiting for a place, still deciding) – for the dashboard. */
 export function listRegistrationsForUser(userId: string) {
 	return db
 		.select({ event, status: registration.status })
 		.from(registration)
 		.innerJoin(event, eq(event.id, registration.eventId))
 		.where(
-			and(eq(registration.userId, userId), inArray(registration.status, ['active', 'waitlisted']))
+			and(
+				eq(registration.userId, userId),
+				inArray(registration.status, ['active', 'waitlisted', 'maybe'])
+			)
 		)
 		.orderBy(asc(event.startsAt))
 		.all()
-		.map((r) => ({ ...r.event, waiting: r.status === 'waitlisted' }));
+		.map((r) => ({
+			...r.event,
+			waiting: r.status === 'waitlisted',
+			maybe: r.status === 'maybe'
+		}));
 }

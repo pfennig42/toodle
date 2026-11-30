@@ -6,11 +6,12 @@
 	import { MODE_ICON, modeLabel } from '#lib/travel-summary.js';
 	import ContactButtons from '#lib/components/ContactButtons.svelte';
 	import RegistrationSummary from '#lib/components/RegistrationSummary.svelte';
+	import { daysLine } from '#lib/attendance-labels.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
-	type Filter = 'active' | 'waitlisted' | 'withdrawn' | 'all';
+	type Filter = 'active' | 'waitlisted' | 'maybe' | 'declined' | 'withdrawn' | 'all';
 	let query = $state('');
 	let filter = $state<Filter>('active');
 	let sort = $state<'name' | 'newest' | 'oldest'>('name');
@@ -20,6 +21,8 @@
 	const active = $derived(data.participants.filter((p) => p.status === 'active'));
 	const withdrawnCount = $derived(data.participants.filter((p) => p.status === 'withdrawn').length);
 	const waitingCount = $derived(data.participants.filter((p) => p.status === 'waitlisted').length);
+	const maybeCount = $derived(data.participants.filter((p) => p.status === 'maybe').length);
+	const declinedCount = $derived(data.participants.filter((p) => p.status === 'declined').length);
 
 	const shown = $derived.by(() => {
 		const q = query.trim().toLowerCase();
@@ -48,6 +51,8 @@
 		[
 			{ value: 'active', label: m.participants_filter_active, show: true },
 			{ value: 'waitlisted', label: m.participants_filter_waitlisted, show: waitingCount > 0 },
+			{ value: 'maybe', label: m.participants_filter_maybe, show: maybeCount > 0 },
+			{ value: 'declined', label: m.participants_filter_declined, show: declinedCount > 0 },
 			{ value: 'withdrawn', label: m.participants_filter_withdrawn, show: withdrawnCount > 0 },
 			{ value: 'all', label: m.participants_filter_all, show: true }
 		].filter((f) => f.show) as { value: Filter; label: () => string }[]
@@ -173,6 +178,12 @@
 			{#if waitingCount}<span class="small muted"
 					>· {m.participants_waiting_count({ count: waitingCount })}</span
 				>{/if}
+			{#if maybeCount}<span class="small muted"
+					>· {m.participants_maybe_count({ count: maybeCount })}</span
+				>{/if}
+			{#if declinedCount}<span class="small muted"
+					>· {m.participants_declined_count({ count: declinedCount })}</span
+				>{/if}
 			{#if withdrawnCount}<span class="small muted"
 					>· {m.participants_withdrawn_count({ count: withdrawnCount })}</span
 				>{/if}
@@ -194,7 +205,7 @@
 					<option value="oldest">{m.participants_sort_oldest()}</option>
 				</select>
 			</div>
-			{#if withdrawnCount || waitingCount}
+			{#if withdrawnCount || waitingCount || maybeCount || declinedCount}
 				<div class="segmented" role="group" aria-label={m.participants_filter()}>
 					{#each filters as f (f.value)}
 						<button
@@ -219,7 +230,10 @@
 			{#if shown.length}
 				<ul class="plain people">
 					{#each shown as p (p.registrationId)}
-						<li class="card person" class:withdrawn={p.status === 'withdrawn'}>
+						<li
+							class="card person"
+							class:withdrawn={p.status === 'withdrawn' || p.status === 'declined'}
+						>
 							<details>
 								<summary>
 									<span class="who">
@@ -235,6 +249,10 @@
 										{/each}
 										{#if p.status === 'withdrawn'}
 											<span class="badge">{m.participants_status_withdrawn()}</span>
+										{:else if p.status === 'maybe'}
+											<span class="badge">? {m.participants_status_maybe()}</span>
+										{:else if p.status === 'declined'}
+											<span class="badge">✗ {m.participants_status_declined()}</span>
 										{:else if p.status === 'waitlisted'}
 											<span class="badge"
 												>{m.participants_status_waiting({
@@ -247,6 +265,8 @@
 									</span>
 								</summary>
 								<div class="body stack">
+									{#if p.days}<p class="small">{daysLine(p.days)}</p>{/if}
+									{#if p.nameOnly}<p class="small muted">{m.participants_name_only()}</p>{/if}
 									<RegistrationSummary
 										fields={data.fields}
 										answers={p.answers}
@@ -269,7 +289,9 @@
 											</p>
 										{/if}
 									{/each}
-									<ContactButtons contacts={[...p.contacts, { kind: 'email', value: p.email }]} />
+									{#if !p.nameOnly}
+										<ContactButtons contacts={[...p.contacts, { kind: 'email', value: p.email }]} />
+									{/if}
 									<p class="small muted">
 										{m.participants_registered_at({
 											date: date(p.createdAt)
@@ -312,11 +334,15 @@
 												>
 											{/if}
 										{:else}
-											<form method="post" action="?/reactivate" use:enhance>
-												<input type="hidden" name="registration" value={p.registrationId} />
-												<button class="btn small">{m.participants_reactivate()}</button>
-											</form>
-											{#if confirming === p.registrationId}
+											{#if !p.nameOnly}
+												<form method="post" action="?/reactivate" use:enhance>
+													<input type="hidden" name="registration" value={p.registrationId} />
+													<button class="btn small">{m.participants_reactivate()}</button>
+												</form>
+											{/if}
+											{#if p.status === 'maybe' && !p.nameOnly}
+												<!-- still deciding: nothing to delete yet -->
+											{:else if confirming === p.registrationId}
 												<form
 													method="post"
 													action="?/delete"
@@ -367,7 +393,7 @@
 					href={`${resolve('/events/[id]/participants.csv', { id: data.event.id })}`}
 					download>{m.participants_export()}</a
 				>
-				{#if withdrawnCount}
+				{#if withdrawnCount || waitingCount || maybeCount || declinedCount}
 					<a
 						class="btn small"
 						href={`${resolve('/events/[id]/participants.csv', { id: data.event.id })}?all=1`}

@@ -4,6 +4,7 @@
  */
 import { utcToZoned, zonedToUtc } from '../datetime.js';
 import type { FieldConfig, FieldType } from '../forms.js';
+import type { DayAnswers } from '../attendance.js';
 import type { AnswerValue, TravelMode } from '../registration.js';
 import { straightLine, type Point, type TravelTime } from './ride-matching.js';
 
@@ -22,6 +23,8 @@ export type PlanningPerson = {
 	name: string;
 	answers: Record<string, AnswerValue>;
 	legs: { to?: PlanningLeg; from?: PlanningLeg };
+	/** per-day answers – when given, they decide on which days someone is there */
+	days?: DayAnswers | null;
 };
 
 export type PlanningField = {
@@ -147,6 +150,8 @@ export function summarizeFields(fields: PlanningField[], people: PlanningPerson[
 export type DayPlan = {
 	day: string;
 	present: number;
+	/** „klär ich noch“ for this day – not counted in `present` */
+	maybe: number;
 	/** stays overnight into the next day */
 	overnight: number;
 	arriving: { name: string; time: Date | null }[];
@@ -162,7 +167,9 @@ export function dayPlans(
 	people: PlanningPerson[],
 	fields: PlanningField[],
 	ev: { startsAt: Date; endsAt: Date; timezone: string; point: Point | null },
-	travel: TravelTime = straightLine
+	travel: TravelTime = straightLine,
+	/** people still deciding (status „maybe“) – only counted */
+	undecided: { days: DayAnswers | null }[] = []
 ): DayPlan[] {
 	const days = eventDays(ev.startsAt, ev.endsAt, ev.timezone);
 	const stays = people.map((p) => ({ person: p, stay: stayOf(p, ev, travel) }));
@@ -174,16 +181,21 @@ export function dayPlans(
 	return days.map((day) => {
 		const start = dayStart(day);
 		const end = dayStart(nextDay(day));
-		const present = stays.filter(
-			({ stay }) =>
-				// also present when arrival and departure are the same instant on this day
-				(stay.arrive < end && stay.leave > start) || clamp(localDay(stay.arrive)) === day
+		const present = stays.filter(({ person, stay }) =>
+			person.days?.[day]
+				? person.days[day] === 'yes'
+				: // also present when arrival and departure are the same instant on this day
+					(stay.arrive < end && stay.leave > start) || clamp(localDay(stay.arrive)) === day
 		);
+		const maybe =
+			people.filter((p) => p.days?.[day] === 'maybe').length +
+			undecided.filter((u) => !u.days || u.days[day] === 'maybe').length;
 		const byTime = (a: { time: Date | null }, b: { time: Date | null }) =>
 			(a.time?.getTime() ?? Infinity) - (b.time?.getTime() ?? Infinity);
 		return {
 			day,
 			present: present.length,
+			maybe,
 			overnight: stays.filter(({ stay }) => stay.arrive < end && stay.leave > end).length,
 			arriving: stays
 				.filter(({ stay }) => clamp(localDay(stay.arrive)) === day)

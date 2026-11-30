@@ -12,14 +12,17 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ params, locals }) => {
 	const e = requireOrganizerEvent(params.id, locals.user!.id);
 	const fields = listFields(e.id);
-	const people: PlanningPerson[] = listParticipants(e.id)
+	const all = listParticipants(e.id);
+	const people: PlanningPerson[] = all
 		.filter((p) => p.status === 'active')
 		.map((p) => ({
 			registrationId: p.registrationId,
 			name: p.name,
 			answers: p.answers,
-			legs: Object.fromEntries(p.legs.map((l) => [l.direction, l]))
+			legs: Object.fromEntries(p.legs.map((l) => [l.direction, l])),
+			days: p.days
 		}));
+	const undecided = all.filter((p) => p.status === 'maybe');
 	const point = e.lat !== null && e.lon !== null ? { lat: e.lat, lon: e.lon } : null;
 	// arrival estimates: home → venue
 	const travel = point
@@ -35,6 +38,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	return {
 		total: people.length,
+		undecided: undecided.length,
 		days: dayPlans(
 			people,
 			fields,
@@ -44,7 +48,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 				timezone: e.timezone,
 				point
 			},
-			travel
+			travel,
+			undecided
 		),
 		summary: summarizeFields(fields, people),
 		mobility: directions.map((direction) => ({ direction, counts: modeCounts(people, direction) })),

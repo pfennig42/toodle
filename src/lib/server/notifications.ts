@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, gt, inArray, isNotNull, isNull, max } from 'drizzle-orm';
 import { NOTIFY_INTERVAL, ORIGIN } from '$app/env/private';
 import { m } from '../paraglide/messages.js';
-import { formatRange } from '../datetime.js';
+import { formatDateTime, formatRange } from '../datetime.js';
 import type { TravelDirection } from '../forms.js';
 import { modeLabel, shortTime } from '../travel-summary.js';
 import { db } from './db/index.js';
@@ -27,6 +27,7 @@ import { sendPush, type PushMessage } from './push.js';
 import {
 	eventSoonDue,
 	groupNotices,
+	maybeReminderDue,
 	matchRef,
 	openDirections,
 	rideMatchNotices,
@@ -906,6 +907,67 @@ async function eventSoonReminders(e: Event, now: Date) {
 	return sent;
 }
 
+/**
+ * „Weißt du schon mehr?“ (docs/konzept.md 4.8): once for people still deciding who gave an
+ * e-mail address. Name-only answers have none – they can't be reminded.
+ */
+async function maybeReminders(e: Event, now: Date) {
+	const regs = db
+		.select({ reg: registration, user })
+		.from(registration)
+		.innerJoin(user, eq(user.id, registration.userId))
+		.where(and(eq(registration.eventId, e.id), eq(registration.status, 'maybe')))
+		.all()
+		.filter(({ reg }) => maybeReminderDue(e, reg, now));
+	let sent = 0;
+	for (const { reg, user: u } of regs) {
+		if (!record(u.id, e.id, 'maybe_reminder', reg.id, u.notifyReminders)) continue;
+		if (!u.notifyReminders) continue;
+		const { mail, push } = withLocale(u.locale, () => {
+			const subject = m.mail_maybe_subject({ title: e.title });
+			const reply = orgaReply(e, m.mail_maybe_footer());
+			const deadline = e.registrationDeadline
+				? m.mail_maybe_deadline({
+						date: formatDateTime(
+							e.registrationDeadline,
+							e.timezone,
+							u.locale ?? 'de',
+							e.deadlineHasTime
+						)
+					})
+				: null;
+			const mail: Mail = {
+				to: u.email,
+				replyTo: reply.replyTo,
+				subject,
+				...renderMail({
+					paragraphs: [
+						m.mail_hello({ name: displayName(u) }),
+						m.mail_maybe_text({ title: e.title }),
+						...(deadline ? [deadline] : [])
+					],
+					action: { label: m.mail_maybe_button(), url: eventUrl(e) },
+					footer: reply.footer,
+					unsubscribe: {
+						label: m.mail_unsubscribe_reminders(),
+						url: unsubscribeUrl(u, 'reminders')
+					}
+				}),
+				unsubscribeUrl: unsubscribeUrl(u, 'reminders')
+			};
+			const push: PushMessage = {
+				title: subject,
+				body: m.push_maybe_body(),
+				url: path(eventUrl(e)),
+				tag: `maybe-${e.id}`
+			};
+			return { mail, push };
+		});
+		if (await deliver(u, mail, push)) sent++;
+	}
+	return sent;
+}
+
 /** One pass over all upcoming published events. */
 export async function runNotificationJob(now = new Date()) {
 	const events = db
@@ -919,6 +981,7 @@ export async function runNotificationJob(now = new Date()) {
 			sent += await rideMatchMails(e, now);
 			sent += await travelReminders(e, now);
 			sent += await eventSoonReminders(e, now);
+			sent += await maybeReminders(e, now);
 		} catch (err) {
 			console.error(`[notify] job failed for event ${e.id}`, err);
 		}

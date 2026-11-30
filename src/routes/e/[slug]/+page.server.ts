@@ -3,6 +3,16 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import { utcToZoned } from '#lib/datetime.js';
 import { COMMENT_MAX, type LegInput, type TravelInput } from '#lib/registration.js';
+import {
+	allDays,
+	attendingSpan,
+	daysFor,
+	isReply,
+	onlyLess,
+	parseDays,
+	replyOf,
+	type DayAnswers
+} from '#lib/attendance.js';
 import { isBlankContact } from '#lib/contacts.js';
 import { db } from '#lib/server/db/index.js';
 import {
@@ -18,7 +28,16 @@ import {
 	listOrganizers,
 	registrationState
 } from '#lib/server/events.js';
-import { addContact, listContacts, listPlaces, parseContact } from '#lib/server/profile.js';
+import {
+	addContact,
+	listContacts,
+	listPlaces,
+	parseContact,
+	parseName
+} from '#lib/server/profile.js';
+import { eventDays } from '#lib/server/planning.js';
+import { normalizeEmail } from '#lib/server/auth/validation.js';
+import { dropGuestReply, guestReplyFromCookie, saveGuestReply } from '#lib/server/guest-replies.js';
 import { parseAnswers, parseTravel } from '#lib/server/registration-rules.js';
 import {
 	countActiveRegistrations,
@@ -27,8 +46,8 @@ import {
 	isFull,
 	promoteWaitlist,
 	saveRegistration,
+	saveReply,
 	waitlistPosition,
-	withdrawRegistration,
 	type FullRegistration
 } from '#lib/server/registrations.js';
 import {
@@ -90,6 +109,12 @@ function countDrivers(eventId: string) {
 	);
 }
 
+/** The event's days – only for events over several days (one day: no per-day answers). */
+function multiDays(e: Event): string[] {
+	const days = eventDays(e.startsAt, e.endsAt, e.timezone);
+	return days.length > 1 ? days : [];
+}
+
 /** Turns a stored registration back into the form's input shape. */
 function toTravelInput(reg: FullRegistration, e: Event, saved: Saved): TravelInput {
 	const input: TravelInput = {};
@@ -141,12 +166,25 @@ function toTravelInput(reg: FullRegistration, e: Event, saved: Saved): TravelInp
  * A fresh leg: the day prefilled from the event (arrival → first day, departure → last day).
  * The time only where it is known: leaving when the event ends; arriving is up to the guest.
  */
-function defaultLeg(e: Event, saved: Saved, direction: 'to' | 'from'): LegInput {
+function defaultLeg(
+	e: Event,
+	saved: Saved,
+	direction: 'to' | 'from',
+	span: { first: string; last: string } | null
+): LegInput {
 	const startDay = utcToZoned(e.startsAt, e.timezone).slice(0, 10);
 	const end = utcToZoned(e.endsAt, e.timezone);
+	const lastDay = end.slice(0, 10);
 	return {
 		mode: null,
-		time: direction === 'to' ? startDay : e.endHasTime ? end : end.slice(0, 10),
+		time:
+			direction === 'to'
+				? (span?.first ?? startDay)
+				: span && span.last !== lastDay
+					? span.last
+					: e.endHasTime
+						? end
+						: lastDay,
 		// no saved places yet: straight to the address search
 		place: saved[0]
 			? { kind: 'saved', id: saved[0].id }
@@ -157,7 +195,7 @@ function defaultLeg(e: Event, saved: Saved, direction: 'to' | 'from'): LegInput 
 	};
 }
 
-export const load: PageServerLoad = ({ params, locals, url }) => {
+export const load: PageServerLoad = ({ params, locals, url, cookies }) => {
 	const me = locals.user;
 	const { e, organizer } = loadEvent(params.slug, me?.id);
 	const fields = listFields(e.id).map(({ id, type, label, help, required, config }) => ({
@@ -173,8 +211,14 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 	const reg = me ? getRegistration(e.id, me.id) : null;
 	// not registered yet: the start page offers to finish it later (e.g. after a detour)
 	if (me && !organizer && !reg && state === 'open') recordVisit(me.id, e.id);
+	const days = multiDays(e);
+	const regDays = daysFor(reg?.days, days);
 	const travelInput = reg ? toTravelInput(reg, e, saved) : {};
-	for (const dir of ['to', 'from'] as const) travelInput[dir] ??= defaultLeg(e, saved, dir);
+	for (const dir of ['to', 'from'] as const)
+		travelInput[dir] ??= defaultLeg(e, saved, dir, regDays && attendingSpan(regDays));
+	// name-only answer from this device (no account)
+	const reply = me ? null : guestReplyFromCookie(e.id, cookies);
+	const answer = url.searchParams.get('answer');
 
 	return {
 		event: {
@@ -226,6 +270,7 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 		waitlistPosition: reg?.status === 'waitlisted' ? waitlistPosition(e.id, me!.id) : null,
 		registration: reg && {
 			status: reg.status,
+			days: regDays,
 			comment: reg.comment,
 			answers: reg.answers,
 			legs: reg.legs.map((l) => ({
@@ -240,7 +285,17 @@ export const load: PageServerLoad = ({ params, locals, url }) => {
 				pickups: l.pickups.map((p) => ({ label: p.label, area: p.area, time: p.time }))
 			}))
 		},
-		travelInput
+		travelInput,
+		/** the event's days when it spans several (per-day answers), else [] */
+		days,
+		/** the answer picked via the three buttons (?answer=yes|maybe|no) */
+		answer: isReply(answer) ? answer : null,
+		guestReply: reply && {
+			name: reply.name,
+			status: reply.status,
+			days: daysFor(reply.days, days),
+			comment: reply.comment
+		}
 	};
 };
 
@@ -257,7 +312,7 @@ export const actions: Actions = {
 			guest &&
 			(!guestsPerIp.take(getClientAddress()) || (guest.ok && !guestsPerEmail.take(guest.email)))
 		)
-			return fail(429, { error: 'rate' as const, ...guestBack });
+			return fail(429, { error: 'rate' as const, answer: 'yes' as const, ...guestBack });
 		// a known address: its account – but this device is not logged in (see guestAccount)
 		const knownId =
 			guest?.ok &&
@@ -270,7 +325,8 @@ export const actions: Actions = {
 		const isWaiting = existing?.status === 'waitlisted';
 		// Somebody typing an address must not be able to change that person's registration –
 		// nor bring back one they withdrew.
-		if (guest && existing) return fail(400, { error: 'guest_taken' as const, ...guestBack });
+		if (guest && existing)
+			return fail(400, { error: 'guest_taken' as const, answer: 'yes' as const, ...guestBack });
 
 		// New registrations only while open – onto the waiting list when the event is full.
 		// Existing ones (also waiting) may update travel details until the end.
@@ -291,6 +347,13 @@ export const actions: Actions = {
 			.slice(0, COMMENT_MAX);
 
 		const answers = answersEditable ? parseAnswers(fields, form) : null;
+		// several days: at least one ✓ – otherwise it's „klär ich noch“ or „leider nicht“
+		const days = multiDays(e);
+		const dayAnswers = days.length ? parseDays(form, days, ['yes', 'maybe', 'no']) : null;
+		const daysError = !!days.length && (!dayAnswers || replyOf(dayAnswers) !== 'yes');
+		// after the deadline: a day answered ✗ stays ✗ (docs/konzept.md 4.8)
+		if (dayAnswers && !canRegister && !onlyLess(existing?.days, dayAnswers))
+			return fail(400, { error: 'closed' as const, answer: 'yes' as const });
 		const travelField = fields.find((f) => f.type === 'travel');
 		let travelRaw: unknown = {};
 		try {
@@ -313,9 +376,17 @@ export const actions: Actions = {
 		const contact = filled ? parseContact(form) : null;
 		const contactError = filled && !contact;
 
-		if ((answers && !answers.ok) || !travel.ok || contactError || (guest && !guest.ok)) {
+		if (
+			(answers && !answers.ok) ||
+			!travel.ok ||
+			contactError ||
+			daysError ||
+			(guest && !guest.ok)
+		) {
 			return fail(400, {
 				error: 'invalid' as const,
+				answer: 'yes' as const,
+				daysError,
 				answerErrors: answers && !answers.ok ? answers.errors : {},
 				travelErrors: !travel.ok ? travel.errors : {},
 				contactError,
@@ -339,8 +410,11 @@ export const actions: Actions = {
 			answers: answers?.ok ? answers.answers : null,
 			legs: travel.legs,
 			placesToSave: ownsAccount ? travel.placesToSave : [],
-			status
+			status,
+			days: dayAnswers
 		});
+		// registered properly now: an earlier name-only answer from this device goes
+		if (guest) dropGuestReply(e.id, cookies);
 		if (ownsAccount && contact && listContacts(uid).length === 0) addContact(uid, contact);
 		// Confirmation only for new (or renewed) registrations, not for every edit. Guests always
 		// get it: it's their only receipt – and tells account owners if somebody used their address.
@@ -359,14 +433,86 @@ export const actions: Actions = {
 		return { saved: true, wasRegistered: isActive || isWaiting, waitlisted };
 	},
 
-	withdraw: ({ params, locals }) => {
+	/**
+	 * „Muss ich noch klären“ or „leider nicht“ (docs/konzept.md 4.8). Without an account only a
+	 * name is needed; with an e-mail address („klär ich noch“) it works like a guest registration.
+	 */
+	reply: async ({ params, locals, request, cookies, getClientAddress }) => {
 		const me = locals.user;
-		if (!me) redirect(303, `/login?next=/e/${params.slug}`);
-		const { e } = loadEvent(params.slug, me.id);
-		if (registrationState(e) === 'past') return fail(400, { error: 'closed' as const });
-		withdrawRegistration(e.id, me.id);
-		// a place is free: the waiting list moves up
-		void notifyPromoted(e.id, promoteWaitlist(e.id));
-		return { withdrawn: true };
+		const { e } = loadEvent(params.slug, me?.id);
+		const form = await request.formData();
+		const answer = form.get('answer');
+		if (answer !== 'maybe' && answer !== 'no') return fail(400, { error: 'invalid' as const });
+		const status = answer === 'no' ? 'declined' : 'maybe';
+		const state = registrationState(e);
+		if (state !== 'open' && state !== 'deadline' && state !== 'closed')
+			return fail(400, { error: 'closed' as const, answer });
+		const comment = String(form.get('comment') ?? '')
+			.trim()
+			.slice(0, COMMENT_MAX);
+
+		// Not logged in: a name – and for „klär ich noch“ optionally an e-mail for the reminder.
+		const rawName = String(form.get('guestName') ?? '');
+		const rawEmail = answer === 'maybe' ? String(form.get('guestEmail') ?? '').trim() : '';
+		const name = me ? null : parseName(rawName);
+		const email = me || !rawEmail ? null : normalizeEmail(rawEmail);
+		const back = { answer, guestName: rawName.trim(), guestEmail: rawEmail };
+		if (!me && !guestsPerIp.take(getClientAddress()))
+			return fail(429, { error: 'rate' as const, ...back });
+		if (!me && (!name || (rawEmail && !email)))
+			return fail(400, {
+				error: 'invalid' as const,
+				guestErrors: {
+					...(name ? {} : { name: true }),
+					...(rawEmail && !email ? { email: true } : {})
+				},
+				...back
+			});
+		if (email && !guestsPerEmail.take(email)) return fail(429, { error: 'rate' as const, ...back });
+
+		// The earlier answer – the account's (logged in, or the typed address) or this device's.
+		const knownId = email
+			? db.select({ id: user.id }).from(user).where(eq(user.email, email)).get()?.id
+			: undefined;
+		const userId = me?.id ?? knownId;
+		const existing = userId ? getRegistration(e.id, userId) : null;
+		// typing an address must not change somebody else's answer
+		if (!me && existing) return fail(400, { error: 'guest_taken' as const, ...back });
+		const before = me ? existing : email ? null : guestReplyFromCookie(e.id, cookies);
+
+		const days = multiDays(e);
+		let dayAnswers: DayAnswers | null = null;
+		if (days.length) {
+			dayAnswers = answer === 'no' ? allDays(days, 'no') : parseDays(form, days, ['maybe', 'no']);
+			if (!dayAnswers || replyOf(dayAnswers) !== answer)
+				return fail(400, { error: 'invalid' as const, daysError: true, ...back });
+		}
+
+		// After the deadline only less: „leider nicht“ always; „klär ich noch“ only for people who
+		// answered before, and no ✗ day comes back (docs/konzept.md 4.8).
+		if (state !== 'open' && status === 'maybe') {
+			const wasIn =
+				before &&
+				(before.status === 'active' || before.status === 'waitlisted' || before.status === 'maybe');
+			if (!wasIn || (dayAnswers && !onlyLess(before.days, dayAnswers)))
+				return fail(400, { error: 'closed' as const, ...back });
+		}
+
+		if (me) {
+			const was = saveReply({ eventId: e.id, userId: me.id, status, days: dayAnswers, comment });
+			// a place is free: the waiting list moves up
+			if (was === 'active') void notifyPromoted(e.id, promoteWaitlist(e.id));
+		} else if (email) {
+			const account = guestAccount(name!, email, locals.locale);
+			saveReply({ eventId: e.id, userId: account.userId, status, days: dayAnswers, comment });
+			dropGuestReply(e.id, cookies);
+			// a new silent account: this device stays logged in. An existing one: not (see guests.ts) –
+			// the answer is saved there, the person logs in to change it.
+			if (!account.created) return { replied: status, knownAccount: true };
+			createSession(account.userId, cookies);
+		} else {
+			saveGuestReply(cookies, { eventId: e.id, name: name!, status, days: dayAnswers, comment });
+		}
+		redirect(303, `/e/${e.slug}#registration`);
 	}
 };

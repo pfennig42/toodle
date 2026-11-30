@@ -48,7 +48,7 @@ test('the strict policy blocks nothing the app needs (registration with map)', a
 
 	await page.goto('/');
 	await ready(page);
-	await page.goto(`/e/${slug}`);
+	await page.goto(`/e/${slug}?answer=yes`);
 	await ready(page);
 	const leg = page.getByRole('group', { name: 'Anreise', exact: true });
 	await leg.getByRole('radio', { name: /Fahrgemeinschaft/ }).click();

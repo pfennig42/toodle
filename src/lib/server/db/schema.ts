@@ -1,3 +1,4 @@
+import type { DayAnswers } from '../../attendance.js';
 import { CONTACT_KINDS } from '../../contacts.js';
 import { FIELD_TYPES, TRAVEL_DIRECTIONS, type FieldConfig } from '../../forms.js';
 import { CAR_STATUSES, TRAVEL_MODES, type AnswerValue } from '../../registration.js';
@@ -248,8 +249,19 @@ export const formField = sqliteTable(
 export type Event = typeof event.$inferSelect;
 export type FormField = typeof formField.$inferSelect;
 
-/** waitlisted: the event was full – moves up automatically when a place frees up */
-export const REGISTRATION_STATUSES = ['active', 'waitlisted', 'withdrawn'] as const;
+/**
+ * - active: dabei (holds a place) · waitlisted: the event was full – moves up automatically
+ * - maybe: „muss ich noch klären“ (no place) · declined: „leider nicht“ (docs/konzept.md 4.8)
+ * - withdrawn: removed by the organizers (and withdrawals from before „leider nicht“ existed)
+ */
+export const REGISTRATION_STATUSES = [
+	'active',
+	'waitlisted',
+	'maybe',
+	'declined',
+	'withdrawn'
+] as const;
+export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
 
 export const registration = sqliteTable(
 	'registration',
@@ -263,6 +275,8 @@ export const registration = sqliteTable(
 			.references(() => user.id, { onDelete: 'cascade' }),
 		status: text('status', { enum: REGISTRATION_STATUSES }).notNull().default('active'),
 		comment: text('comment').notNull().default(''),
+		/** Per-day answers for events over several days; null for single days and older entries */
+		days: text('days', { mode: 'json' }).$type<DayAnswers>(),
 		/** When the person joined the waiting list – the order in which people move up */
 		queuedAt: integer('queued_at', { mode: 'timestamp' }),
 		createdAt: createdAt(),
@@ -338,6 +352,33 @@ export const pickupOption = sqliteTable(
 	(t) => [index('pickup_option_leg_idx').on(t.legId, t.position)]
 );
 
+/**
+ * „Klär ich noch“ / „leider nicht“ from somebody without an account who gave only a name
+ * (docs/konzept.md 4.8). The device keeps a cookie with the token to change it later.
+ */
+export const GUEST_REPLY_STATUSES = ['maybe', 'declined'] as const;
+
+export const guestReply = sqliteTable(
+	'guest_reply',
+	{
+		id: id(),
+		eventId: text('event_id')
+			.notNull()
+			.references(() => event.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		status: text('status', { enum: GUEST_REPLY_STATUSES }).notNull(),
+		days: text('days', { mode: 'json' }).$type<DayAnswers>(),
+		comment: text('comment').notNull().default(''),
+		tokenHash: text('token_hash').notNull().unique(),
+		createdAt: createdAt(),
+		updatedAt: integer('updated_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date())
+	},
+	(t) => [index('guest_reply_event_idx').on(t.eventId)]
+);
+
+export type GuestReply = typeof guestReply.$inferSelect;
 export type Registration = typeof registration.$inferSelect;
 export type TravelLeg = typeof travelLeg.$inferSelect;
 export type PickupOption = typeof pickupOption.$inferSelect;
@@ -377,7 +418,8 @@ export const NOTIFICATION_KINDS = [
 	'ride_match',
 	'ride_link',
 	'travel_reminder',
-	'event_soon'
+	'event_soon',
+	'maybe_reminder'
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

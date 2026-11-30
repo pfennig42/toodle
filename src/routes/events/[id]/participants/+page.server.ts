@@ -12,7 +12,9 @@ import {
 } from '#lib/server/notifications.js';
 import { getRegistrationById, promoteWaitlist } from '#lib/server/registrations.js';
 import { parseName } from '#lib/server/profile.js';
+import { deleteGuestReply } from '#lib/server/guest-replies.js';
 import {
+	GUEST_PREFIX,
 	addByOrganizer,
 	deleteWithdrawn,
 	listParticipants,
@@ -120,13 +122,17 @@ export const actions: Actions = {
 		const e = eventOf(params.id, locals.user!.id);
 		const id = await regId(request);
 		const before = getRegistrationById(e.id, id);
-		if (!reactivateByOrganizer(e.id, id)) return fail(404);
+		if (id.startsWith(GUEST_PREFIX) || !reactivateByOrganizer(e.id, id)) return fail(404);
 		if (before?.status === 'waitlisted') void notifyPromoted(e.id, [before.userId]);
 		return { done: 'reactivated' as const };
 	},
 	delete: async ({ params, locals, request }) => {
 		const e = eventOf(params.id, locals.user!.id);
-		if (!deleteWithdrawn(e.id, await regId(request))) return fail(404);
+		const id = await regId(request);
+		const done = id.startsWith(GUEST_PREFIX)
+			? deleteGuestReply(e.id, id.slice(GUEST_PREFIX.length))
+			: deleteWithdrawn(e.id, id);
+		if (!done) return fail(404);
 		return { done: 'deleted' as const };
 	}
 };

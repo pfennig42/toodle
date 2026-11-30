@@ -144,8 +144,8 @@ test('a known e-mail: registered for that account, but this device is not logged
 	).toBeVisible();
 
 	// nor brought back after the owner withdrew it
-	await ownerPage.getByText('Abmelden', { exact: true }).click();
-	await ownerPage.getByRole('button', { name: 'Ja, abmelden' }).click();
+	await ownerPage.getByRole('link', { name: 'Leider doch nicht' }).click();
+	await ownerPage.getByRole('button', { name: 'Absagen' }).click();
 	await expect.poll(() => activeRegistrations(kim.userId, slug)).toBe(0);
 	await startAsGuest(page, slug, 'Waldwoche');
 	await answerQuestions(page);

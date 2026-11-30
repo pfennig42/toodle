@@ -164,3 +164,21 @@ export function travelReminderDue(
 	if (now.getTime() - reg.updatedAt.getTime() < DAY) return false;
 	return directions.some((d) => !reg.legs[d] || reg.legs[d]!.mode === 'undecided');
 }
+
+/**
+ * „Weißt du schon mehr?“ for people still deciding (docs/konzept.md 4.7/4.8): 3 days before the
+ * registration deadline, or 7 days before the start without one. Not right after answering.
+ */
+export function maybeReminderDue(
+	ev: { startsAt: Date; registrationDeadline: Date | null },
+	reg: { updatedAt: Date },
+	now: Date
+): boolean {
+	const end = ev.registrationDeadline ?? ev.startsAt;
+	if (now >= end || now >= ev.startsAt) return false;
+	const trigger = ev.registrationDeadline
+		? ev.registrationDeadline.getTime() - 3 * DAY
+		: ev.startsAt.getTime() - 7 * DAY;
+	if (now.getTime() < trigger) return false;
+	return now.getTime() - reg.updatedAt.getTime() >= DAY;
+}

@@ -1,4 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm';
+import { attendingSpan } from '../attendance.js';
 import type { TravelDirection } from '../forms.js';
 import { db } from './db/index.js';
 import { contact, pickupOption, registration, rideLink, travelLeg, user } from './db/schema.js';
@@ -7,7 +8,13 @@ import { staleLinks, type Link, type Participant } from './ride-matching.js';
 /** All active participants of an event with their legs and contact options. */
 export function loadRideData(eventId: string): { participants: Participant[]; links: Link[] } {
 	const regs = db
-		.select({ id: registration.id, userId: user.id, name: user.name, email: user.email })
+		.select({
+			id: registration.id,
+			userId: user.id,
+			name: user.name,
+			email: user.email,
+			days: registration.days
+		})
 		.from(registration)
 		.innerJoin(user, eq(user.id, registration.userId))
 		.where(and(eq(registration.eventId, eventId), eq(registration.status, 'active')))
@@ -40,6 +47,11 @@ export function loadRideData(eventId: string): { participants: Participant[]; li
 		)
 		.all();
 
+	/** Arrival on a „?“ first day, departure on a „?“ last day: that trip may not happen. */
+	const unsure = (days: (typeof regs)[number]['days'], direction: TravelDirection) => {
+		const span = days && attendingSpan(days);
+		return !!span && days![direction === 'to' ? span.first : span.last] === 'maybe';
+	};
 	const participants: Participant[] = regs.map((r) => ({
 		registrationId: r.id,
 		userId: r.userId,
@@ -64,7 +76,8 @@ export function loadRideData(eventId: string): { participants: Participant[]; li
 						carNote: l.carNote,
 						pickups: pickups
 							.filter((p) => p.legId === l.id)
-							.map(({ label, area, lat, lon, time }) => ({ label, area, lat, lon, time }))
+							.map(({ label, area, lat, lon, time }) => ({ label, area, lat, lon, time })),
+						unsure: unsure(r.days, l.direction)
 					}
 				])
 		)

@@ -1,5 +1,6 @@
 /** Organizer view of all registrations of an event (docs/konzept.md 4.6). */
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { DayAnswers } from '../attendance.js';
 import type { ContactOption } from '../contacts.js';
 import type { TravelDirection } from '../forms.js';
 import type { AnswerValue, CarStatus, TravelMode } from '../registration.js';
@@ -11,8 +12,10 @@ import {
 	registration,
 	rideLink,
 	travelLeg,
-	user
+	user,
+	type RegistrationStatus
 } from './db/schema.js';
+import { listGuestReplies } from './guest-replies.js';
 import { cleanupRideLinks } from './rides.js';
 
 export type OrgaLeg = {
@@ -35,11 +38,16 @@ export type OrgaLeg = {
 };
 
 export type OrgaParticipant = {
+	/** for name-only answers (no account): "guest:<id>" */
 	registrationId: string;
 	userId: string;
 	name: string;
 	email: string;
-	status: 'active' | 'waitlisted' | 'withdrawn';
+	status: RegistrationStatus;
+	/** „klär ich noch“ / „leider nicht“ with only a name – no account, e-mail or form */
+	nameOnly: boolean;
+	/** per-day answers (events over several days) */
+	days: DayAnswers | null;
 	/** 1-based place on the waiting list (null unless waiting) */
 	waitlistPosition: number | null;
 	comment: string;
@@ -50,7 +58,12 @@ export type OrgaParticipant = {
 	legs: OrgaLeg[];
 };
 
-/** All registrations (active and withdrawn) with answers, travel and ride links. */
+export const GUEST_PREFIX = 'guest:';
+
+/**
+ * All registrations (any status) with answers, travel and ride links – plus the name-only
+ * answers of people without an account.
+ */
 export function listParticipants(eventId: string): OrgaParticipant[] {
 	const regs = db
 		.select({
@@ -59,6 +72,7 @@ export function listParticipants(eventId: string): OrgaParticipant[] {
 			name: user.name,
 			email: user.email,
 			status: registration.status,
+			days: registration.days,
 			queuedAt: registration.queuedAt,
 			comment: registration.comment,
 			createdAt: registration.createdAt,
@@ -69,7 +83,23 @@ export function listParticipants(eventId: string): OrgaParticipant[] {
 		.where(eq(registration.eventId, eventId))
 		.orderBy(asc(registration.createdAt))
 		.all();
-	if (!regs.length) return [];
+	const nameOnly: OrgaParticipant[] = listGuestReplies(eventId).map((r) => ({
+		registrationId: GUEST_PREFIX + r.id,
+		userId: '',
+		name: r.name,
+		email: '',
+		status: r.status,
+		nameOnly: true,
+		days: r.days,
+		waitlistPosition: null,
+		comment: r.comment,
+		createdAt: r.createdAt,
+		updatedAt: r.updatedAt,
+		contacts: [],
+		answers: {},
+		legs: []
+	}));
+	if (!regs.length) return nameOnly;
 
 	const regIds = regs.map((r) => r.id);
 	// waiting list order: who joined first moves up first
@@ -121,12 +151,14 @@ export function listParticipants(eventId: string): OrgaParticipant[] {
 		r.name ?? r.email.split('@')[0];
 	const nameOf = new Map(regs.map((r) => [r.id, displayName(r)]));
 
-	return regs.map((r) => ({
+	const withAccount: OrgaParticipant[] = regs.map((r) => ({
 		registrationId: r.id,
 		userId: r.userId,
 		name: displayName(r),
 		email: r.email,
 		status: r.status,
+		nameOnly: false,
+		days: r.days,
 		waitlistPosition: queue.has(r.id) ? queue.get(r.id)! : null,
 		comment: r.comment,
 		createdAt: r.createdAt,
@@ -165,6 +197,7 @@ export function listParticipants(eventId: string): OrgaParticipant[] {
 				};
 			})
 	}));
+	return [...withAccount, ...nameOnly];
 }
 
 function setStatus(eventId: string, registrationId: string, status: 'active' | 'withdrawn') {
@@ -206,7 +239,7 @@ export function addByOrganizer(eventId: string, userId: string): 'added' | 'exis
 	return 'added';
 }
 
-/** Deletes a withdrawn registration for good (answers and travel data go with it). */
+/** Deletes a withdrawn or declined registration for good (answers and travel data go with it). */
 export function deleteWithdrawn(eventId: string, registrationId: string): boolean {
 	const res = db
 		.delete(registration)
@@ -214,7 +247,7 @@ export function deleteWithdrawn(eventId: string, registrationId: string): boolea
 			and(
 				eq(registration.id, registrationId),
 				eq(registration.eventId, eventId),
-				eq(registration.status, 'withdrawn')
+				inArray(registration.status, ['withdrawn', 'declined'])
 			)
 		)
 		.run();

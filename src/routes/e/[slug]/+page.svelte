@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -8,6 +7,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import RegistrationForm from '#lib/components/RegistrationForm.svelte';
 	import RegistrationSummary from '#lib/components/RegistrationSummary.svelte';
+	import ReplyForm from '#lib/components/ReplyForm.svelte';
+	import { daysLine } from '#lib/attendance-labels.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -32,12 +33,51 @@
 	);
 	// full: still open – for the waiting list
 	const canRegister = $derived(ev.state === 'open');
+	/** The answer picked with the three buttons – or the one a failed post was about. */
+	const chosen = $derived(form && 'answer' in form && form.answer ? form.answer : data.answer);
+	/** „klär ich noch“ / „leider nicht“ given before – with an account or from this device */
+	const myReply = $derived(
+		data.registration &&
+			(data.registration.status === 'maybe' || data.registration.status === 'declined')
+			? {
+					status: data.registration.status,
+					days: data.registration.days,
+					comment: data.registration.comment
+				}
+			: data.guestReply
+	);
+	const answering = $derived(
+		ev.state === 'open' || ev.state === 'deadline' || ev.state === 'closed'
+	);
+	// After the deadline only less (docs/konzept.md 4.8): still deciding only for people who were in.
+	const canMaybe = $derived(
+		ev.state === 'open' || (answering && (!!reg || myReply?.status === 'maybe'))
+	);
+	const showReply = $derived((chosen === 'maybe' && canMaybe) || (chosen === 'no' && answering));
 	// Guests: via "continue without logging in" – or back from the server with an error (a plain
 	// form post goes to "?/register" and loses "?guest" on the way).
-	const guestMode = $derived(!data.loggedIn && (data.guest || (!!form && 'guestName' in form)));
+	const guestMode = $derived(
+		!data.loggedIn && (data.guest || (!!form && 'guestName' in form && chosen === 'yes'))
+	);
 	const showForm = $derived(
-		(data.loggedIn && ((reg && editing && canEditTravel) || (!reg && canRegister))) ||
+		(data.loggedIn &&
+			((reg && editing && canEditTravel) || (!reg && canRegister && chosen === 'yes'))) ||
 			(guestMode && canRegister)
+	);
+	const pageHref = $derived(`${resolve('/e/[slug]', { slug: ev.slug })}#registration`);
+	const answerHref = (a: 'yes' | 'maybe' | 'no') =>
+		`${resolve('/e/[slug]', { slug: ev.slug })}?answer=${a}#registration`;
+	const replyGuest = $derived(
+		data.loggedIn
+			? null
+			: {
+					name:
+						form && 'guestName' in form && chosen !== 'yes'
+							? (form.guestName ?? '')
+							: (data.guestReply?.name ?? ''),
+					email: form && 'guestEmail' in form && chosen !== 'yes' ? (form.guestEmail ?? '') : '',
+					errors: form && 'guestErrors' in form && chosen !== 'yes' ? (form.guestErrors ?? {}) : {}
+				}
 	);
 	/** Guest whose address belongs to an existing account: registered, but not logged in here */
 	const guestDone = $derived(form && 'guestSaved' in form ? form.sentTo : null);
@@ -48,11 +88,23 @@
 		errors: form && 'guestErrors' in form ? (form.guestErrors ?? {}) : {}
 	});
 	const formErrors = $derived(
-		form && 'error' in form && form.error === 'invalid'
-			? { answers: form.answerErrors, travel: form.travelErrors, contact: !!form.contactError }
-			: { answers: {}, travel: {}, contact: false }
+		form && 'error' in form && form.error === 'invalid' && 'answerErrors' in form
+			? {
+					answers: form.answerErrors,
+					travel: form.travelErrors,
+					contact: !!form.contactError,
+					days: !!form.daysError
+				}
+			: { answers: {}, travel: {}, contact: false, days: false }
+	);
+	const replyDaysError = $derived(
+		!!form && 'daysError' in form && !!form.daysError && chosen !== 'yes'
 	);
 	const loginHref = $derived(`/login?next=${encodeURIComponent(`/e/${ev.slug}`)}`);
+	/** „Ich bin dabei“ without being logged in: back to the open form after logging in */
+	const joinLoginHref = $derived(
+		`/login?next=${encodeURIComponent(`/e/${ev.slug}?answer=yes#registration`)}`
+	);
 
 	$effect(() => {
 		// Close the editor after a successful save
@@ -152,12 +204,11 @@
 			</p>
 		{:else if form && 'error' in form && form.error === 'rate'}
 			<p class="error" role="alert">{m.login_error_rate()}</p>
+		{:else if form && 'error' in form && form.error === 'closed'}
+			<p class="error" role="alert">{m.reply_error_closed()}</p>
 		{/if}
 		{#if form && 'saved' in form && form.wasRegistered}
 			<p class="notice" role="status">{m.registration_updated_notice()}</p>
-		{/if}
-		{#if form && 'withdrawn' in form}
-			<p class="muted" role="status">{m.registration_withdrawn_notice()}</p>
 		{/if}
 
 		{#if guestDone}
@@ -172,6 +223,25 @@
 			</div>
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- login with return path -->
 			<a class="btn align-start" href={loginHref}>{m.guest_known_login()}</a>
+		{:else if form && 'knownAccount' in form}
+			<div role="status">
+				<p class="yes">
+					{form.replied === 'maybe' ? `? ${m.reply_you_maybe()}` : `✗ ${m.reply_you_declined()}`}
+				</p>
+				<p class="muted">{m.reply_known_hint()}</p>
+			</div>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- login with return path -->
+			<a class="btn align-start" href={loginHref}>{m.guest_known_login()}</a>
+		{:else if showReply && (chosen === 'maybe' || chosen === 'no')}
+			<ReplyForm
+				answer={chosen}
+				days={data.days}
+				initialDays={myReply?.days ?? data.registration?.days ?? null}
+				comment={myReply?.comment ?? ''}
+				guest={replyGuest}
+				daysError={replyDaysError}
+				cancelHref={pageHref}
+			/>
 		{:else if reg && !editing}
 			{#if waiting}
 				<div role="status">
@@ -186,6 +256,7 @@
 					<p class="muted">{m.tagline()}</p>
 				</div>
 			{/if}
+			{#if reg.days}<p class="days-line">{daysLine(reg.days)}</p>{/if}
 			<RegistrationSummary
 				fields={data.fields}
 				answers={reg.answers}
@@ -213,16 +284,15 @@
 						{ev.state === 'open' ? m.registration_edit() : m.registration_edit_travel()}
 					</button>
 				{/if}
-				{#if ev.state !== 'past' && ev.state !== 'archived'}
-					<details class="withdraw">
-						<summary class="link-btn"
-							>{waiting ? m.waitlist_leave() : m.registration_withdraw()}</summary
-						>
-						<form method="post" action="?/withdraw" class="stack-sm" use:enhance>
-							<p class="small muted">{m.registration_withdraw_confirm()}</p>
-							<button class="btn btn-danger align-start">{m.registration_withdraw_submit()}</button>
-						</form>
-					</details>
+				{#if canMaybe}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
+					<a class="link-btn" href={answerHref('maybe')}>{m.reply_maybe_button()}</a>
+				{/if}
+				{#if answering}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
+					<a class="link-btn" href={answerHref('no')}
+						>{waiting ? m.waitlist_leave() : m.reply_no_after_all()}</a
+					>
 				{/if}
 			</div>
 		{:else if showForm}
@@ -248,19 +318,65 @@
 				rideVisibility={ev.rideVisibility}
 				guest={guestMode ? guestValues : null}
 				waitlist={!reg && data.full}
+				days={data.days}
+				dayAnswers={reg?.days ?? data.registration?.days ?? null}
+				daysError={formErrors.days}
 				oncancel={reg ? () => (editing = false) : undefined}
 			/>
-		{:else if ev.state === 'open' && !data.loggedIn}
+		{:else if myReply}
+			<div role="status" class="stack-sm">
+				{#if myReply.status === 'maybe'}
+					<p class="yes maybe">? {m.reply_you_maybe()}</p>
+					<p class="muted">{m.reply_maybe_status_hint()}</p>
+				{:else}
+					<p class="yes no">✗ {m.reply_you_declined()}</p>
+				{/if}
+				{#if myReply.days && myReply.status === 'maybe'}
+					<p class="days-line">{daysLine(myReply.days)}</p>
+				{/if}
+				{#if myReply.comment}<p class="small muted">„{myReply.comment}“</p>{/if}
+			</div>
+			<div class="choices">
+				{#if canRegister}
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved path plus query -->
+					<a class="btn btn-primary" href={data.loggedIn ? answerHref('yes') : joinLoginHref}
+						>✓ {myReply.status === 'declined' ? m.reply_yes_after_all() : m.reply_yes_button()}</a
+					>
+				{/if}
+				{#if canMaybe}
+					<a class="btn" href={answerHref('maybe')}
+						>{myReply.status === 'maybe' ? m.reply_change_days() : `? ${m.reply_maybe_button()}`}</a
+					>
+				{/if}
+				{#if myReply.status === 'maybe'}
+					<a class="btn" href={answerHref('no')}>✗ {m.reply_no_button()}</a>
+				{/if}
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</div>
+		{:else if ev.state === 'open'}
 			<h2>{data.full ? m.waitlist_title() : m.public_join_title()}</h2>
 			<p>{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- login with return path -->
-			<a class="btn btn-primary align-start" href={loginHref}>{m.public_join_button()}</a>
+			<div class="choices">
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved path plus query -->
+				<a class="btn btn-primary" href={data.loggedIn ? answerHref('yes') : joinLoginHref}
+					>✓ {m.public_join_button()}</a
+				>
+				<a class="btn" href={answerHref('maybe')}>? {m.reply_maybe_button()}</a>
+				<a class="btn" href={answerHref('no')}>✗ {m.reply_no_button()}</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</div>
 		{:else if ev.state === 'draft'}
 			<p class="muted">{m.registration_draft_hint()}</p>
 		{:else if ev.state === 'past'}
 			<p class="muted">{m.public_state_past()}</p>
 		{:else}
 			<p class="muted">{m.public_state_closed()}</p>
+			{#if answering}
+				<p class="small">
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
+					<a href={answerHref('no')}>{m.reply_decline_late()}</a>
+				</p>
+			{/if}
 		{/if}
 	</section>
 </article>
@@ -378,15 +494,27 @@
 		margin-top: calc(-1 * var(--space-2));
 	}
 
-	.withdraw summary {
-		list-style: none;
+	.yes.maybe {
+		color: var(--coral);
 	}
 
-	.withdraw summary::-webkit-details-marker {
-		display: none;
+	.yes.no {
+		color: var(--text-muted);
 	}
 
-	.withdraw[open] {
-		flex-basis: 100%;
+	.days-line {
+		font-weight: 600;
+	}
+
+	/* the three answers: equal weight, side by side where there's room */
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.choices .btn {
+		flex: 1 1 10rem;
+		justify-content: center;
 	}
 </style>

@@ -1,3 +1,4 @@
+import type { DayAnswer, DayAnswers } from '../attendance';
 import { describe, expect, it } from 'vitest';
 import { zonedToUtc } from '../datetime.js';
 import {
@@ -160,6 +161,21 @@ describe('dayPlans', () => {
 			option: 'vegan',
 			n: 1
 		});
+	});
+
+	it('takes presence from the per-day answers and counts the „?“ days', () => {
+		const days = (fr: DayAnswer, sa: DayAnswer, so: DayAnswer): DayAnswers => ({
+			'2027-07-16': fr,
+			'2027-07-17': sa,
+			'2027-07-18': so
+		});
+		const eva = { ...person('Eva', {}), days: days('yes', 'yes', 'maybe') };
+		const plan = dayPlans([eva], [], ev, undefined, [
+			{ days: days('maybe', 'no', 'no') },
+			{ days: null }
+		]);
+		expect(plan.map((d) => d.present)).toEqual([1, 1, 0]);
+		expect(plan.map((d) => d.maybe)).toEqual([2, 1, 2]);
 	});
 
 	it('counts early arrivals on the first day', () => {

@@ -16,6 +16,8 @@
 			hasClock: boolean;
 			placeArea: string | null;
 			pickups: { label: string; time: Date | null }[];
+			/** the day is only a „?“ */
+			unsure?: boolean;
 		};
 		direction: TravelDirection;
 		timezone: string;
@@ -39,9 +41,17 @@
 			{leg.placeArea}{/if}{#if leg.time}
 			&nbsp;· {shortTime(leg.time, timezone, locale, leg.hasClock)}{/if}
 	{/if}
+	{#if leg.unsure}<span class="unsure"
+			>&nbsp;· {direction === 'to' ? m.rides_arrival_unsure() : m.rides_return_unsure()}</span
+		>{/if}
 </span>
 
 <style>
+	.unsure {
+		color: var(--coral);
+		font-weight: 600;
+	}
+
 	.nowrap {
 		white-space: nowrap;
 	}

@@ -12,6 +12,9 @@
 	import { formatShortDate } from '#lib/date-range.js';
 	import FieldInput from './FieldInput.svelte';
 	import LegEditor from './LegEditor.svelte';
+	import DayPicker from './DayPicker.svelte';
+	import { untrack } from 'svelte';
+	import { allDays, attendingSpan, type DayAnswers } from '#lib/attendance.js';
 
 	type Field = {
 		id: string;
@@ -39,6 +42,9 @@
 		rideVisibility = 'public',
 		guest = null,
 		waitlist = false,
+		days = [],
+		dayAnswers = null,
+		daysError = false,
 		oncancel
 	}: {
 		fields: Field[];
@@ -63,6 +69,10 @@
 		waitlist?: boolean;
 		/** Not logged in: name and e-mail are asked at the very end (docs/konzept.md 5) */
 		guest?: { name: string; email: string; errors: { name?: boolean; email?: boolean } } | null;
+		/** the event's days when it spans several: ✓ / ? / ✗ per day (docs/konzept.md 4.8) */
+		days?: string[];
+		dayAnswers?: DayAnswers | null;
+		daysError?: boolean;
 		oncancel?: () => void;
 	} = $props();
 
@@ -75,7 +85,7 @@
 	 * means: it no longer equals what we filled in last time. Existing registrations keep theirs.
 	 */
 	// svelte-ignore state_referenced_locally
-	const departureTime = travelInput.from?.time ?? '';
+	let departureTime = $state(travelInput.from?.time ?? '');
 	// svelte-ignore state_referenced_locally
 	let lastMirrored = isUpdate ? null : JSON.stringify(travel.from ?? null);
 	/**
@@ -105,6 +115,33 @@
 		if (nextJson === current) return;
 		lastMirrored = nextJson;
 		travel.from = next;
+	});
+	// svelte-ignore state_referenced_locally
+	let dayValues = $state<DayAnswers>(dayAnswers ?? allDays(days, 'yes'));
+	/**
+	 * Arrival on the first day someone is (maybe) there, departure on the last: when the days
+	 * change, travel days that still sit on the old first/last day move along (times stay).
+	 */
+	// svelte-ignore state_referenced_locally
+	let span = attendingSpan(dayValues);
+	$effect(() => {
+		const next = attendingSpan(dayValues);
+		untrack(() => {
+			const before = span;
+			span = next;
+			if (!before || !next) return;
+			const move = (time: string, from: string, to: string) =>
+				from !== to && time.startsWith(from) ? to + time.slice(from.length) : time;
+			if (travel.to) {
+				travel.to.time = move(travel.to.time, before.first, next.first);
+				for (const p of travel.to.pickups) p.time = move(p.time, before.first, next.first);
+			}
+			departureTime = move(departureTime, before.last, next.last);
+			if (travel.from && !mirroring) {
+				travel.from.time = move(travel.from.time, before.last, next.last);
+				for (const p of travel.from.pickups) p.time = move(p.time, before.last, next.last);
+			}
+		});
 	});
 	// svelte-ignore state_referenced_locally
 	let commentText = $state(comment);
@@ -137,6 +174,7 @@
 >
 	<input type="hidden" name="travel" value={serialized} />
 	{#if !guest}<AccountFields {contacts} />{/if}
+	{#if days.length}<DayPicker {days} bind:value={dayValues} error={daysError} />{/if}
 
 	{#each fields as field (field.id)}
 		{#if field.type === 'travel'}
@@ -211,7 +249,7 @@
 		<GuestFields name={guest.name} email={guest.email} errors={guest.errors} />
 	{/if}
 
-	{#if Object.keys(answerErrors).length || Object.keys(travelErrors).length || (guest && Object.keys(guest.errors).length)}
+	{#if daysError || Object.keys(answerErrors).length || Object.keys(travelErrors).length || (guest && Object.keys(guest.errors).length)}
 		<p class="error" role="alert">{m.registration_error_summary()}</p>
 	{/if}
 

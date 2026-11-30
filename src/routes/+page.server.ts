@@ -32,7 +32,8 @@ export const load: PageServerLoad = ({ locals }) => {
 			startHasTime: e.startHasTime,
 			endHasTime: e.endHasTime,
 			state: registrationState(e, now),
-			waiting: e.waiting
+			waiting: e.waiting,
+			maybe: e.maybe
 		}));
 	// opened, but not registered yet – e.g. left for the profile in between
 	const unfinished = listUnfinished(locals.user.id, now).map((e) => ({

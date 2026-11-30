@@ -28,7 +28,7 @@
 					<li class="unfinished">
 						<EventCard
 							{event}
-							href={resolve('/e/[slug]', { slug: event.slug }) + '#registration'}
+							href={resolve('/e/[slug]', { slug: event.slug }) + '?answer=yes#registration'}
 						/>
 						<form method="post" action="?/dismiss" use:enhance>
 							<input type="hidden" name="eventId" value={event.id} />

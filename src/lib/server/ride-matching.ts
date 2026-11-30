@@ -28,6 +28,8 @@ export type RideLeg = {
 	carStatus: CarStatus | null;
 	carNote: string;
 	pickups: { label: string; area: string; lat: number; lon: number; time: Date | null }[];
+	/** the day of this trip is only a „?“ (docs/konzept.md 4.8) */
+	unsure?: boolean;
 };
 
 export type Participant = {

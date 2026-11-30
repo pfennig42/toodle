@@ -25,6 +25,8 @@
 			state: RegistrationState;
 			/** on the waiting list (participant's view) */
 			waiting?: boolean;
+			/** answered „muss ich noch klären“ */
+			maybe?: boolean;
 		};
 	} = $props();
 
@@ -58,6 +60,7 @@
 		>
 		{#if where}<span class="muted small">{where}</span>{/if}
 		{#if event.waiting}<span class="small waiting">⏳ {m.waitlist_title()}</span>{/if}
+		{#if event.maybe}<span class="small waiting">? {m.reply_you_maybe()}</span>{/if}
 	</span>
 </a>
 

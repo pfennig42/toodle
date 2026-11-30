@@ -6,7 +6,8 @@ import {
 	matchRef,
 	openDirections,
 	rideMatchNotices,
-	travelReminderDue
+	travelReminderDue,
+	maybeReminderDue
 } from './notify-rules.js';
 import type { Participant, RideLeg } from './ride-matching.js';
 
@@ -214,5 +215,31 @@ describe('eventSoonDue', () => {
 	it('skips people who registered within those two days', () => {
 		const late = { createdAt: new Date('2027-07-15T10:00:00Z') };
 		expect(eventSoonDue(ev, late, at('2027-07-15T12:00:00Z'))).toBe(false);
+	});
+});
+
+describe('maybeReminderDue', () => {
+	const DAY = 86400000;
+	const startsAt = new Date('2027-07-16T16:00:00Z');
+	const old = { updatedAt: new Date(startsAt.getTime() - 30 * DAY) };
+
+	it('fires 3 days before the deadline', () => {
+		const deadline = new Date(startsAt.getTime() - 10 * DAY);
+		const ev = { startsAt, registrationDeadline: deadline };
+		expect(maybeReminderDue(ev, old, new Date(deadline.getTime() - 4 * DAY))).toBe(false);
+		expect(maybeReminderDue(ev, old, new Date(deadline.getTime() - 2 * DAY))).toBe(true);
+		expect(maybeReminderDue(ev, old, new Date(deadline.getTime() + DAY))).toBe(false);
+	});
+
+	it('fires 7 days before the start without a deadline', () => {
+		const ev = { startsAt, registrationDeadline: null };
+		expect(maybeReminderDue(ev, old, new Date(startsAt.getTime() - 8 * DAY))).toBe(false);
+		expect(maybeReminderDue(ev, old, new Date(startsAt.getTime() - 6 * DAY))).toBe(true);
+	});
+
+	it('waits a day after the answer', () => {
+		const ev = { startsAt, registrationDeadline: null };
+		const now = new Date(startsAt.getTime() - 3 * DAY);
+		expect(maybeReminderDue(ev, { updatedAt: new Date(now.getTime() - 3600000) }, now)).toBe(false);
 	});
 });

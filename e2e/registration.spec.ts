@@ -48,14 +48,14 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	await anonPage.goto(`/e/${slug}`);
 	await expect(anonPage.getByRole('link', { name: 'Ich bin dabei' })).toHaveAttribute(
 		'href',
-		`/login?next=${encodeURIComponent(`/e/${slug}`)}`
+		`/login?next=${encodeURIComponent(`/e/${slug}?answer=yes#registration`)}`
 	);
 	await anon.close();
 
 	const lea = await loginAs(context, 'Lea S.');
 	addPlace(lea.userId, 'Zuhause', 'Köln-Ehrenfeld', 50.94, 6.94);
 	await mockGeocoder(page);
-	await page.goto(`/e/${slug}`);
+	await page.goto(`/e/${slug}?answer=yes`);
 	await ready(page);
 
 	// Name and email come from the account: shown prefilled, not editable here
@@ -161,10 +161,10 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	await page.getByRole('link', { name: /Pfingstlager/ }).click();
 
 	// Withdraw
-	await page.getByText('Abmelden', { exact: true }).click();
-	await page.getByRole('button', { name: 'Ja, abmelden' }).click();
-	await expect(page.getByText('Du hast dich abgemeldet.')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
+	await page.getByRole('link', { name: 'Leider doch nicht' }).click();
+	await page.getByRole('button', { name: 'Absagen' }).click();
+	await expect(page.getByText('✗ Du hast abgesagt')).toBeVisible();
+	await expect(page.getByRole('link', { name: /Doch dabei\? Jetzt anmelden/ })).toBeVisible();
 });
 
 test('full events and passed deadlines', async ({ page, context, browser }) => {
@@ -181,7 +181,7 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 	const first = await browser.newContext({ locale: 'de-DE' });
 	await loginAs(first, 'Erste Person');
 	const firstPage = await first.newPage();
-	await firstPage.goto(`/e/${fullSlug}`);
+	await firstPage.goto(`/e/${fullSlug}?answer=yes`);
 	await ready(firstPage);
 	await firstPage.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(firstPage.getByText('✓ Du bist dabei!')).toBeVisible();
@@ -189,7 +189,7 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 	// full: the second person goes onto the waiting list …
 	const second = await loginAs(context, 'Zweite Person');
 	addPlace(second.userId, 'Arbeit', 'Bonn-Gronau', 50.72, 7.11);
-	await page.goto(`/e/${fullSlug}`);
+	await page.goto(`/e/${fullSlug}?answer=yes`);
 	await ready(page);
 	await expect(page.getByText(/Die Veranstaltung ist voll/)).toBeVisible();
 	await page.getByRole('button', { name: 'Auf die Warteliste' }).click();
@@ -200,8 +200,8 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 		.toContain('Warteliste: Kleines Treffen');
 
 	// … and moves up as soon as the first one withdraws
-	await firstPage.getByText('Abmelden', { exact: true }).click();
-	await firstPage.getByRole('button', { name: 'Ja, abmelden' }).click();
+	await firstPage.getByRole('link', { name: 'Leider doch nicht' }).click();
+	await firstPage.getByRole('button', { name: 'Absagen' }).click();
 	await expect
 		.poll(() => outbox(second.email).map((m) => m.subject))
 		.toContain('Du bist dabei: Kleines Treffen');
@@ -213,7 +213,7 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 	// After the deadline: answers locked, travel still editable
 	const slug = createEvent(owner.userId, { title: 'Herbstfahrt', fields: FIELDS });
 	await mockGeocoder(page);
-	await page.goto(`/e/${slug}`);
+	await page.goto(`/e/${slug}?answer=yes`);
 	await ready(page);
 	await leg(page, 'Anreise')
 		.getByRole('radio', { name: /Ich komme selbst hin/ })

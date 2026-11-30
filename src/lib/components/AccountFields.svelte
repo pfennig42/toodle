@@ -19,6 +19,10 @@
 			? [{ kind: 'signal' as const, value: 'anna.42', label: null }]
 			: contacts
 	);
+	// back to the open form (?answer=yes) after the detour
+	const profileHref = $derived(
+		resolve('/profile') + `?next=${encodeURIComponent(`${page.url.pathname}?answer=yes`)}`
+	);
 </script>
 
 <!--
@@ -49,9 +53,7 @@
 		{m.account_fields_hint()}
 		{#if !example}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
-			<a href={resolve('/profile') + `?next=${encodeURIComponent(page.url.pathname)}`}
-				>{m.account_fields_change()}</a
-			>
+			<a href={profileHref}>{m.account_fields_change()}</a>
 		{/if}
 	</p>
 </div>

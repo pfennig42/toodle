@@ -3,7 +3,7 @@
  * useful, not forever.
  *
  * - One year after an event ended, its registrations go – answers, travel plans, ride links,
- *   what was mailed. The event and its form stay, so it can be duplicated next year.
+ *   name-only replies, what was mailed. The event and its form stay, so it can be duplicated next year.
  * - Silent guest accounts (e-mail never confirmed) that have nothing left – no registration,
  *   no event to organize – go too.
  * - Expired sessions, login links and team invites are cleaned up.
@@ -16,6 +16,7 @@ import {
 	event,
 	eventOrganizer,
 	eventVisit,
+	guestReply,
 	loginToken,
 	notification,
 	organizerInvite,
@@ -54,6 +55,7 @@ export function purgeOldData(db: Db, now = new Date()): PurgeResult {
 				.delete(registration)
 				.where(inArray(registration.eventId, old))
 				.run().changes;
+			registrations += db.delete(guestReply).where(inArray(guestReply.eventId, old)).run().changes;
 			db.delete(notification).where(inArray(notification.eventId, old)).run();
 			db.delete(eventVisit).where(inArray(eventVisit.eventId, old)).run();
 			db.delete(organizerInvite).where(inArray(organizerInvite.eventId, old)).run();

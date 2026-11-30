@@ -32,7 +32,7 @@
 		f.kind === 'number' ? f.answered > 0 : f.counts.some((c) => c.n > 0);
 </script>
 
-{#if data.total === 0}
+{#if data.total === 0 && data.undecided === 0}
 	<p class="card muted">{m.participants_empty()}</p>
 {:else}
 	<div class="stack-lg">
@@ -47,6 +47,12 @@
 							<dt>{m.planning_present()}</dt>
 							<dd>{d.present}</dd>
 						</div>
+						{#if d.maybe}
+							<div>
+								<dt>{m.planning_maybe()}</dt>
+								<dd>{d.maybe}</dd>
+							</div>
+						{/if}
 						<div>
 							<dt>{m.planning_overnight()}</dt>
 							<dd>{d.overnight}</dd>

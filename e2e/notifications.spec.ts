@@ -32,7 +32,7 @@ test('confirmation, ride hints, ride links, reminders and unsubscribing', async 
 		fields: [{ type: 'short_text', label: 'Lieblingsspiel' }]
 	});
 	const leaPage = await leaCtx.newPage();
-	await leaPage.goto(`/e/${simple}`);
+	await leaPage.goto(`/e/${simple}?answer=yes`);
 	await ready(leaPage);
 	await leaPage.getByLabel('Lieblingsspiel').fill('Doppelkopf');
 	await leaPage.getByRole('button', { name: 'Anmelden', exact: true }).click();

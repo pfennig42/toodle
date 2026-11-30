@@ -41,7 +41,8 @@ Ein Event kann mehrere Veranstalter:innen haben (Co-Orga per Einladung).
 ### 4.1 Account & Profil
 
 - E-Mail ist Pflicht. Login wahlweise per **Passwort** (optional im Profil setzbar – angenehm für Menschen mit
-  Passwortmanager) oder per **Magic Link** (immer verfügbar, Fallback und „Passwort vergessen“ zugleich).
+  Passwortmanager) oder per **Login-Mail** mit Link und 6-stelligem Code (immer verfügbar, Fallback und
+  „Passwort vergessen“ zugleich).
 - Profil: Anzeigename, bevorzugte Kontaktwege (Telefon, Signal, WhatsApp, Telegram, E-Mail – jeweils optional,
   Sichtbarkeit nur für Mitteilnehmende eines Events), Sprache, Theme.
 - **Gespeicherte Orte**: Name („Zuhause“, „Arbeit“, „Bhf. Musterstadt“) + Koordinate über Adresssuche/Karte.
@@ -115,8 +116,10 @@ Zusätzlich je nach Modus:
   die Alternative mit dem kleinsten Umweg. Die Bahnhofssuche bevorzugt Treffer nahe der Veranstaltung.
 - **🙋 suche Mitfahrt**: Suchpunkt ist der Start- bzw. Zielort.
 
-Die Zeitangabe für das Event als Ganzes (wann bin ich vor Ort) ergibt sich aus Hin-/Rückfahrt und speist die
-Belegungsübersicht der Orga.
+Bei mehrtägigen Events ist das Datum von Hin- und Rückfahrt aus den Tagen der Zusage (4.8) vorbelegt: Anreise am
+ersten, Abreise am letzten Tag mit ✓ oder ?. Ist der letzte Tag nur ein „?“, steht in der Mitfahr-Ansicht
+„Rückfahrt noch unsicher“. Ältere Anmeldungen ohne Tagesangaben: Die Anwesenheit ergibt sich wie bisher aus
+Hin-/Rückfahrt.
 
 ### 4.5 Mitfahr-Ansicht
 
@@ -160,9 +163,10 @@ Orga das bestätigen. Im Anmeldeformular steht, wer die eigene Fahrt sieht.
 
 ### 4.6 Orga-Übersicht
 
-- Teilnehmendenliste mit allen Formularantworten, filter-/sortierbar, **CSV-Export**.
-- **Belegung pro Tag** (wer ist wann da) – Grundlage für Essens- und Raumplanung; Zusammenfassung von
-  Auswahlfeldern („12 × vegetarisch“).
+- Teilnehmendenliste mit allen Formularantworten, filter-/sortierbar, **CSV-Export**. Gruppiert nach
+  Dabei · Klärt noch · Warteliste · Abgesagt (mit Kommentar); im CSV Status und eine Spalte pro Tag.
+- **Belegung pro Tag** (wer ist wann da) aus den Tagesangaben (4.8): „Sa: 14 ✓ · 3 ?“ – Grundlage für Essens- und
+  Raumplanung; Zusammenfassung von Auswahlfeldern („12 × vegetarisch“).
 - **Mobilitätsübersicht**: wie viele Auto/ÖV/suchend/offen; wer hat noch keine Lösung; alle Zuordnungen.
   Hier kann die Orga Zuordnungen manuell setzen/lösen.
 - Teilnehmende manuell hinzufügen (Name + E-Mail; die Person bekommt eine Mail zum Ergänzen) und entfernen.
@@ -187,12 +191,88 @@ höchstens alle 3 h, jede Person nur einmal); Hinweis an Betroffene, wenn jemand
 Mitfahrt einträgt; einmalige Erinnerung bei offener Reise (7 Tage vorher bzw. 2 Tage vor Anmeldeschluss). Abbestellen
 pro Art im Profil oder per Link ohne Login (Bestätigung per Knopf, damit Mail-Scanner nichts auslösen).
 
+Neu mit 4.8: Wer noch „?“-Tage hat und eine E-Mail-Adresse angegeben hat, bekommt einmal „Weißt du schon mehr?“
+(3 Tage vor Anmeldeschluss, ohne Frist 7 Tage vor Beginn) mit Link zur eigenen Zusage. Abbestellbar wie alle anderen.
+
+### 4.8 Zusage: dabei · klär ich noch · leider nicht
+
+Auf der Event-Seite stehen drei gleichwertige Knöpfe:
+
+| Knopf                  | Bedeutung  | Danach                                                     |
+| ---------------------- | ---------- | ---------------------------------------------------------- |
+| ✓ Ich bin dabei        | Zusage     | ganzes Formular (inkl. Reise)                              |
+| ? Muss ich noch klären | Vielleicht | nur Name (+ optional E-Mail für die Erinnerung), Kommentar |
+| ✗ Leider nicht         | Absage     | nur Name, optional ein Kommentar an die Orga               |
+
+**Pro Tag** (nur bei mehrtägigen Events): Unter „dabei“ bzw. „klär ich noch“ erscheint eine Zeile pro Tag mit
+✓ / ? / ✗, vorbelegt mit der gewählten Antwort. So geht „Fr und Sa sicher, ob ich Sonntag noch bleibe, weiß ich
+nicht“:
+
+```
+          ✓   ?   ✗
+Fr 11.   [●] [ ] [ ]
+Sa 12.   [●] [ ] [ ]
+So 13.   [ ] [●] [ ]
+```
+
+Die Gesamt-Antwort ergibt sich aus den Tagen: mindestens ein ✓ → **dabei**; sonst mindestens ein ? → **klärt
+noch**; alles ✗ → **abgesagt**. Bei „klär ich noch“ gibt es nur ? und ✗ – wer sicher ist, wechselt über „Ich bin
+dabei“ ins ganze Formular (dort braucht es mindestens ein ✓).
+
+- **Plätze**: Einen Platz (Kapazität) belegt, wer dabei ist – egal an wie vielen Tagen. „Klärt noch“ belegt keinen;
+  ist das Event voll, führt der Wechsel zu ✓ auf die Warteliste.
+- **Ändern**: Bis zur Frist alles. Danach darf man immer weniger (✓/? → ✗, ✓ → ?) und wer dabei ist, kann ?-Tage
+  noch auf ✓ setzen. Aus „klärt noch“ oder „abgesagt“ neu zusagen geht nach der Frist nicht mehr („Melde dich bei
+  der Orga“). Absagen geht immer, auch nach der Frist.
+- **Abmelden** ist künftig dasselbe wie „Leider nicht“ („Leider doch nicht“): Der Status wechselt auf `declined`,
+  Antworten und Reise bleiben für die Orga erhalten. Wer auf der Warteliste stand und absagt, verlässt sie.
+  `withdrawn` heißt nur noch „von der Orga entfernt“ (und Abmeldungen von vorher).
+- **Gäste ohne E-Mail** (Absage, „klärt noch“ ohne Erinnerung): Die Antwort hängt an keinem Konto, sondern hat nur
+  einen Namen (eigene Tabelle `guest_reply`). Das Gerät bekommt ein Cookie, mit dem es die Antwort später ändern kann; geht das verloren, ändert
+  die Orga sie. Mitfahr-Ansicht und Mails gibt es dafür nicht – wer zusagt, gibt die E-Mail ja ohnehin an.
+- **Eintägige Events**: nur die drei Knöpfe, keine Tageszeilen.
+- **Mitfahr-Ansicht**: Ist der erste bzw. letzte Tag nur ein ?, steht bei der Fahrt „Anreise/Rückfahrt noch
+  unsicher“.
+
+### 4.9 Wer kommt?
+
+Damit Freund:innen sehen, wer da ist. Pro Event einstellbar (`event.attendee_visibility`):
+
+| Stufe                       | Wer sieht die Liste                                       |
+| --------------------------- | --------------------------------------------------------- |
+| Aus                         | niemand außer der Orga; öffentlich nur die Anzahl         |
+| Teilnehmende (Standard neu) | alle, die geantwortet haben (dabei, klärt noch, abgesagt) |
+| Alle mit Link               | auch nicht Angemeldete auf der öffentlichen Event-Seite   |
+
+Bestehende Events starten mit „Aus“. Wird die Stufe nach den ersten Antworten erweitert, muss die Orga das
+bestätigen (wie bei der Mitfahr-Sichtbarkeit).
+
+Gezeigt werden nur der **Name** (so wie eingegeben) und die **Tage**: keine Orte, Zeiten, Kontakte oder
+Formularantworten. Mehrtägig als Raster, eintägig als einfache Liste:
+
+```
+Wer kommt?          Fr  Sa  So
+Pfennig             ●   ●   ●
+Anna M.             ●   ●   ?
+Jonas                   ●   ●
+Klärt noch: Mia (Sa ?)
+Kann nicht: Lea, Tom
+```
+
+Die Warteliste erscheint nicht. Im Formular steht „Mich in der Liste ‚Wer kommt?‘ zeigen“ (Standard: an) – wer
+das abwählt, zählt nur in der Anzahl mit. Auf der Event-Seite wird „3 sind schon dabei“ zum Link, der die Liste
+aufklappt; ohne Zugriff bleibt es reiner Text. Gefiltert wird auf dem Server.
+
 ## 5. Anmelde-Ablauf
 
-1. Person öffnet den öffentlichen Link → sieht Event-Infos.
-2. Nicht eingeloggt: „Willkommen zu ‹Event›!“ – wer ein Konto hat oder eines möchte, gibt die E-Mail an (Passwort
-   oder Magic Link → zurück zum Formular). **Oder ohne Anmeldung weiter:** erst das Formular, ganz am Ende Name und
-   E-Mail. Keine Bestätigung per Mail – nur die Info „Wir haben dir alle Infos zur Veranstaltung geschickt“.
+1. Person öffnet den öffentlichen Link → sieht Event-Infos und die drei Knöpfe aus 4.8.
+2. Nicht eingeloggt: **Ohne Konto ist der Standard.** „Ich bin dabei“ öffnet direkt das Formular, ganz am Ende Name
+   und E-Mail. Keine Bestätigung per Mail – nur die Info „Wir haben dir alle Infos zur Veranstaltung geschickt“.
+   Darüber eine Zeile „Schon ein Konto? Anmelden“ (Passwort, Login-Code oder Magic Link → zurück zum Formular).
+   „Klär ich noch“ und „Leider nicht“ fragen nur den Namen (siehe 4.8).
+   - Die Login-Mail enthält neben dem Link einen **6-stelligen Code**, den man im selben Tab eintippt. So landet
+     man nicht in einem anderen Browser (Mail-App, installierte App). Code und Link sind 15 Minuten gültig und
+     einmal nutzbar; höchstens 5 Fehlversuche pro Code.
    - Dahinter steht ein **stilles Konto** (ohne Passwort, E-Mail unbestätigt); das Gerät bleibt eingeloggt. So
      funktionieren Mitfahr-Ansicht, Ändern und Hinweise wie bei allen anderen.
    - Gibt es zur E-Mail schon ein Konto, wird die Anmeldung diesem zugeordnet, das Gerät aber **nicht** eingeloggt
@@ -202,7 +282,7 @@ pro Art im Profil oder per Link ohne Login (Bestätigung per Knopf, damit Mail-S
 3. Formular ausfüllen; im Reise-Feld werden gespeicherte Orte angeboten, neue Orte können direkt im Profil
    gespeichert werden.
 4. Nach dem Absenden: direkt die Mitfahr-Ansicht.
-5. Anmeldung ist bis zur Frist änderbar/zurückziehbar; Reise-Angaben und Fahrstatus auch danach.
+5. Anmeldung ist bis zur Frist änderbar; Reise-Angaben, Fahrstatus und Absagen auch danach (Regeln in 4.8).
 
 ## 6. Nicht-funktionale Anforderungen
 
@@ -214,7 +294,8 @@ pro Art im Profil oder per Link ohne Login (Bestätigung per Knopf, damit Mail-S
   Datums-/Zeitformate nach Locale; Zeitzone pro Event.
 - **Design**: neutral, ruhig, zugänglich (Kontrast, Tastaturbedienung). Keine Landingpage mit Marketing.
 - **Datenschutz**: Datensparsam; grobe Ortsangaben nach außen; Kontaktdaten nur für Mitteilnehmende desselben
-  Events; Teilnehmende sehen keine vollständige Teilnehmendenliste, nur die Mitfahr-Ansicht; Account samt Daten
+  Events; eine Namensliste („Wer kommt?“, nur Name + Tage) nur, wenn die Orga sie einschaltet und man sich
+  nicht abgewählt hat; Account samt Daten
   selbst löschbar (allein organisierte Events gehen mit, Angemeldete bekommen eine Absage); keine externen Tracker.
   Anmeldungen werden ein Jahr nach der Veranstaltung gelöscht, das Event bleibt zum Duplizieren. E-Mail-Adresse
   änderbar (Bestätigung an die neue Adresse). Impressum und Datenschutzerklärung in vier Sprachen.
@@ -251,7 +332,14 @@ event           id, slug, title, description, location_label, lat, lon,
 event_organizer event_id, user_id
 form_field      id, event_id, position, type, label, help, required, options(json)
 
-registration    id, event_id, user_id, status (active|withdrawn), comment, created_at, updated_at
+event           … attendee_visibility (off|participants|public)
+registration    id, event_id, user_id, status (active|waitlisted|maybe|declined|withdrawn), days(json),
+                show_in_list, comment, queued_at, created_at, updated_at
+                -- days: { "2026-12-11": "yes"|"maybe"|"no", … } nur bei mehrtägigen Events;
+                -- withdrawn = von der Orga entfernt
+guest_reply     id, event_id, name, status (maybe|declined), days(json), comment, token_hash
+                -- nur Name, ohne Konto; das Gerät hält den Token im Cookie
+login_token     … code_hash, code_attempts
 answer          registration_id, field_id, value(json)
 travel_leg      id, registration_id, direction (to|from),
                 time, time_flexible ("nach Ende"), place_lat, place_lon, place_label,
@@ -289,6 +377,11 @@ Bewertungen/Profile mit Reputation · Marketing-Seiten.
 
 - ~~Login vor dem Formular~~ → Anmeldung auch ohne Login: Formular zuerst, Name + E-Mail am Ende, stilles Konto
   dahinter (siehe 5). Login weiterhin per Passwort oder Magic Link.
-- Teilnehmende sehen nur die Mitfahr-Ansicht, keine vollständige Namensliste.
+- ~~Login-Seite als erster Schritt~~ → Formular ohne Konto ist der Standard, „Anmelden“ nur noch als Zeile darüber.
+  Login-Mail mit Code zusätzlich zum Link, weil Magic Links oft im falschen Browser landen.
+- ~~Teilnehmende sehen keine vollständige Namensliste~~ → „Wer kommt?“ (4.9), von der Orga einschaltbar, pro
+  Person abwählbar, nur Name + Tage.
+- Antwort in drei Stufen (dabei · klär ich noch · leider nicht), bei mehrtägigen Events pro Tag (4.8). Absagen
+  brauchen nur einen Namen und gehen auch nach der Frist.
 - Mails über Brevo (SMTP-Relay).
 - Caddy läuft als Container unter `/srv/edge` mit `network_mode: host`; Domain `toodle.lu`.

@@ -15,7 +15,8 @@ export function publicLeg(leg: RideLeg) {
 		placeArea: leg.placeArea,
 		carStatus: leg.carStatus,
 		carNote: leg.carNote,
-		pickups: leg.pickups.map((p) => ({ label: p.label, time: p.time }))
+		pickups: leg.pickups.map((p) => ({ label: p.label, time: p.time })),
+		unsure: !!leg.unsure
 	};
 }
 

@@ -3,6 +3,7 @@ import { m } from '../paraglide/messages.js';
 import { utcToZoned } from '../datetime.js';
 import type { TravelDirection } from '../forms.js';
 import type { AnswerValue } from '../registration.js';
+import { dayAnswerSymbol, dayLabel } from '../attendance-labels.js';
 import { carStatusLabel, modeLabel } from '../travel-summary.js';
 import type { OrgaParticipant } from './participants.js';
 
@@ -16,7 +17,9 @@ type Field = {
 export function participantRows(
 	fields: Field[],
 	people: OrgaParticipant[],
-	timezone: string
+	timezone: string,
+	/** the event's days when it spans several – one column each (✓ / ? / ✗) */
+	days: string[] = []
 ): string[][] {
 	const time = (d: Date | null) => (d ? utcToZoned(d, timezone).replace('T', ' ') : '');
 	const answerText = (v: AnswerValue | undefined) =>
@@ -36,7 +39,8 @@ export function participantRows(
 		m.csv_email(),
 		m.csv_contacts(),
 		m.csv_status(),
-		m.csv_registered_at()
+		m.csv_registered_at(),
+		...days.map((d) => dayLabel(d))
 	];
 	for (const f of fields) {
 		if (f.type === 'travel') {
@@ -68,8 +72,13 @@ export function participantRows(
 				? m.csv_status_active()
 				: p.status === 'waitlisted'
 					? m.csv_status_waitlisted({ position: p.waitlistPosition ?? 0 })
-					: m.csv_status_withdrawn(),
-			time(p.createdAt)
+					: p.status === 'maybe'
+						? m.csv_status_maybe()
+						: p.status === 'declined'
+							? m.csv_status_declined()
+							: m.csv_status_withdrawn(),
+			time(p.createdAt),
+			...days.map((d) => (p.days?.[d] ? dayAnswerSymbol(p.days[d]) : ''))
 		];
 		for (const f of fields) {
 			if (f.type === 'travel') {
