@@ -9,6 +9,8 @@
 	import RegistrationSummary from '#lib/components/RegistrationSummary.svelte';
 	import ReplyForm from '#lib/components/ReplyForm.svelte';
 	import AttendeeList from '#lib/components/AttendeeList.svelte';
+	import DayPicker from '#lib/components/DayPicker.svelte';
+	import type { DayAnswers } from '#lib/attendance.js';
 	import { daysLine } from '#lib/attendance-labels.js';
 	import type { PageProps } from './$types';
 
@@ -63,6 +65,8 @@
 			((reg && editing && canEditTravel) || (!reg && canRegister && chosen === 'yes'))) ||
 			(guestMode && canRegister)
 	);
+	/** the grid on the event page – nothing picked yet */
+	let entry = $state<DayAnswers>({});
 	const pageHref = $derived(`${resolve('/e/[slug]', { slug: ev.slug })}#registration`);
 	const answerHref = (a: 'yes' | 'maybe' | 'no') =>
 		`${resolve('/e/[slug]', { slug: ev.slug })}?answer=${a}#registration`;
@@ -240,7 +244,7 @@
 			<ReplyForm
 				answer={chosen}
 				days={data.days}
-				initialDays={myReply?.days ?? data.registration?.days ?? null}
+				initialDays={data.presetDays ?? myReply?.days ?? data.registration?.days ?? null}
 				comment={myReply?.comment ?? ''}
 				guest={replyGuest}
 				daysError={replyDaysError}
@@ -332,7 +336,7 @@
 				guest={guestMode ? guestValues : null}
 				waitlist={!reg && data.full}
 				days={data.days}
-				dayAnswers={reg?.days ?? data.registration?.days ?? null}
+				dayAnswers={data.presetDays ?? reg?.days ?? data.registration?.days ?? null}
 				daysError={formErrors.days}
 				listVisibility={data.attendeeVisibility}
 				showInList={data.showInList}
@@ -371,13 +375,16 @@
 		{:else if ev.state === 'open'}
 			<h2>{data.full ? m.waitlist_title() : m.public_join_title()}</h2>
 			<p>{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
-			<div class="choices">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved path plus query -->
-				<a class="btn btn-primary" href={answerHref('yes')}>✓ {m.public_join_button()}</a>
-				<a class="btn" href={answerHref('maybe')}>? {m.reply_maybe_button()}</a>
-				<a class="btn" href={answerHref('no')}>✗ {m.reply_no_button()}</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			</div>
+			<!-- Answer per day right here, like in a date poll; the fitting form follows. A plain GET
+			     form: works without JavaScript too. -->
+			<form method="get" action={pageHref} class="stack entry">
+				<DayPicker
+					days={data.entryDays}
+					bind:value={entry}
+					legend={data.entryDays.length > 1 ? m.days_title() : m.day_single_title()}
+				/>
+				<button class="btn btn-primary align-start">{m.entry_continue()}</button>
+			</form>
 		{:else if ev.state === 'draft'}
 			<p class="muted">{m.registration_draft_hint()}</p>
 		{:else if ev.state === 'past'}

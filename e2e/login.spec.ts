@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { createEvent, createLogin, loginAs, outbox, ready, setPassword } from './helpers';
+import {
+	answerGrid,
+	createEvent,
+	createLogin,
+	loginAs,
+	outbox,
+	ready,
+	setPassword
+} from './helpers';
 
 test('email first: new people get a link, accounts with a password are asked for it', async ({
 	browser,
@@ -71,8 +79,7 @@ test('after logging in from an event page you are back at the event, form open',
 	await page.goto(`/e/${slug}`);
 	await ready(page);
 	// „Ich bin dabei“ opens the form without an account – logging in is the line above it
-	await page.getByRole('link', { name: 'Ich bin dabei' }).click();
-	await ready(page);
+	await answerGrid(page, ['dabei', 'dabei', 'dabei']);
 	await page
 		.locator('p', { hasText: 'Schon ein Konto?' })
 		.getByRole('link', { name: 'Anmelden' })

@@ -12,13 +12,15 @@
 		value = $bindable(),
 		options = ['yes', 'maybe', 'no'],
 		error = false,
-		errorText = m.days_error()
+		errorText = m.days_error(),
+		legend = m.days_title()
 	}: {
 		days: string[];
 		value: DayAnswers;
 		options?: DayAnswer[];
 		error?: boolean;
 		errorText?: string;
+		legend?: string;
 	} = $props();
 
 	const label: Record<DayAnswer, () => string> = {
@@ -30,7 +32,7 @@
 </script>
 
 <fieldset class="days" aria-describedby={error ? 'days-error' : undefined}>
-	<legend>{m.days_title()}</legend>
+	<legend>{legend}</legend>
 	<p class="small muted">{m.days_hint()}</p>
 	<div class="grid" style:--cols={options.length}>
 		<span></span>

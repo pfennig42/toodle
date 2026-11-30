@@ -222,9 +222,21 @@ export const load: PageServerLoad = ({ params, locals, url, cookies }) => {
 	if (me && !organizer && !reg && state === 'open') recordVisit(me.id, e.id);
 	const days = multiDays(e);
 	const regDays = daysFor(reg?.days, days);
+	// Picked in the grid on the event page (a GET form: ?day_2026-12-11=yes&…) – it decides
+	// which form comes next, with these days filled in. Days left open count as ✗.
+	const allEventDays = eventDays(e.startsAt, e.endsAt, e.timezone);
+	const picked = allEventDays.some((d) => isReply(url.searchParams.get(`day_${d}`)))
+		? (Object.fromEntries(
+				allEventDays.map((d) => {
+					const v = url.searchParams.get(`day_${d}`);
+					return [d, isReply(v) ? v : 'no'];
+				})
+			) as DayAnswers)
+		: null;
+	const presetDays = picked && days.length ? picked : null;
 	const travelInput = reg ? toTravelInput(reg, e, saved) : {};
 	for (const dir of ['to', 'from'] as const)
-		travelInput[dir] ??= defaultLeg(e, saved, dir, regDays && attendingSpan(regDays));
+		travelInput[dir] ??= defaultLeg(e, saved, dir, attendingSpan(presetDays ?? regDays ?? {}));
 	// name-only answer from this device (no account)
 	const reply = me ? null : guestReplyFromCookie(e.id, cookies);
 	const answer = url.searchParams.get('answer');
@@ -303,7 +315,11 @@ export const load: PageServerLoad = ({ params, locals, url, cookies }) => {
 		/** the event's days when it spans several (per-day answers), else [] */
 		days,
 		/** the answer picked via the three buttons (?answer=yes|maybe|no) */
-		answer: isReply(answer) ? answer : null,
+		answer: isReply(answer) ? answer : picked ? replyOf(picked) : null,
+		/** all days of the event (also a single one) – the grid to answer with */
+		entryDays: allEventDays,
+		/** days picked in that grid – prefill the form that follows */
+		presetDays,
 		/** names and days of who is coming – null when this visitor may not see them */
 		attendees,
 		/** the list exists: the forms ask whether to be in it */

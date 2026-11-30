@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { expect, test, type Page } from '@playwright/test';
-import { createEvent, eventIdOf, loginAs, passDeadline, ready } from './helpers';
+import { answerGrid, createEvent, eventIdOf, loginAs, passDeadline, ready } from './helpers';
 
 /** Status of the account's registration for the event (null: none) */
 function statusOf(userId: string, slug: string): string | null {
@@ -27,18 +27,19 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	const olga = await loginAs(await browser.newContext(), 'Olga Orga');
 	const slug = createEvent(olga.userId, {
 		title: 'Weihnachtsbauhütte',
-		fields: [{ type: 'short_text', label: 'Was bringst du mit?' }]
+		fields: [{ type: 'short_text', label: 'Was bringst du mit?' }],
+		attendeeVisibility: 'participants'
 	});
 
 	// --- with an account: still deciding about the last day
 	const mia = await loginAs(context, 'Mia');
 	await page.goto(`/e/${slug}`);
 	await ready(page);
-	await expect(page.getByRole('link', { name: 'Ich bin dabei' })).toBeVisible();
-	await page.getByRole('link', { name: 'Muss ich noch klären' }).click();
-	await ready(page);
+	// the grid right on the event page, like a date poll
+	await answerGrid(page, ['noch unklar', 'noch unklar', 'nicht da']);
+	await expect(page.getByRole('heading', { name: 'Muss ich noch klären' })).toBeVisible();
 	await expect(dayRow(page, 0, 'dabei')).toHaveCount(0); // ✓ only in the full form
-	await dayRow(page, 2, 'nicht da').check();
+	await expect(dayRow(page, 2, 'nicht da')).toBeChecked();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('? Du klärst noch')).toBeVisible();
 	await expect(page.locator('.days-line')).toContainText('?');
@@ -67,8 +68,10 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	const guest = await anon.newPage();
 	await guest.goto(`/e/${slug}`);
 	await ready(guest);
-	await guest.getByRole('link', { name: 'Leider nicht' }).click();
-	await ready(guest);
+	await answerGrid(guest, ['nicht da', 'nicht da', 'nicht da']);
+	await expect(
+		guest.getByText('Allen in der Liste „Wer kommt?“ zeigen, dass ich nicht komme')
+	).toBeVisible();
 	await guest.getByRole('button', { name: 'Absagen' }).click();
 	await expect(guest.getByText('Bitte gib deinen Namen an.')).toBeVisible();
 	await guest.getByLabel('Name', { exact: true }).fill('Tante Erna');

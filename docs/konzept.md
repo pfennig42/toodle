@@ -196,17 +196,18 @@ Neu mit 4.8: Wer noch „?“-Tage hat und eine E-Mail-Adresse angegeben hat, be
 
 ### 4.8 Zusage: dabei · klär ich noch · leider nicht
 
-Auf der Event-Seite stehen drei gleichwertige Knöpfe:
+Auf der Event-Seite steht direkt ein Raster wie bei einer Terminumfrage (Nextcloud Polls, Doodle): eine Zeile pro
+Tag mit ✓ / ? / ✗ (eintägig: eine Zeile), darunter „Weiter“. Nicht angeklickte Tage zählen als ✗. Aus den Tagen
+ergibt sich die Antwort und damit, was als Nächstes kommt (die Tage sind dort schon ausgefüllt):
 
-| Knopf                  | Bedeutung  | Danach                                                     |
+| Antwort                | Bedeutung  | Danach                                                     |
 | ---------------------- | ---------- | ---------------------------------------------------------- |
 | ✓ Ich bin dabei        | Zusage     | ganzes Formular (inkl. Reise)                              |
 | ? Muss ich noch klären | Vielleicht | nur Name (+ optional E-Mail für die Erinnerung), Kommentar |
 | ✗ Leider nicht         | Absage     | nur Name, optional ein Kommentar an die Orga               |
 
-**Pro Tag** (nur bei mehrtägigen Events): Unter „dabei“ bzw. „klär ich noch“ erscheint eine Zeile pro Tag mit
-✓ / ? / ✗, vorbelegt mit der gewählten Antwort. So geht „Fr und Sa sicher, ob ich Sonntag noch bleibe, weiß ich
-nicht“:
+**Pro Tag**: Im folgenden Formular stehen die Tageszeilen (bei mehrtägigen Events) noch einmal zum Ändern. So geht
+„Fr und Sa sicher, ob ich Sonntag noch bleibe, weiß ich nicht“:
 
 ```
           ✓   ?   ✗
@@ -230,7 +231,7 @@ dabei“ ins ganze Formular (dort braucht es mindestens ein ✓).
 - **Gäste ohne E-Mail** (Absage, „klärt noch“ ohne Erinnerung): Die Antwort hängt an keinem Konto, sondern hat nur
   einen Namen (eigene Tabelle `guest_reply`). Das Gerät bekommt ein Cookie, mit dem es die Antwort später ändern kann; geht das verloren, ändert
   die Orga sie. Mitfahr-Ansicht und Mails gibt es dafür nicht – wer zusagt, gibt die E-Mail ja ohnehin an.
-- **Eintägige Events**: nur die drei Knöpfe, keine Tageszeilen.
+- **Eintägige Events**: eine Zeile im Raster, im Formular danach keine Tageszeilen.
 - **Mitfahr-Ansicht**: Ist der erste bzw. letzte Tag nur ein ?, steht bei der Fahrt „Anreise/Rückfahrt noch
   unsicher“.
 
@@ -260,13 +261,14 @@ Kann nicht: Lea, Tom
 ```
 
 Ältere Anmeldungen ohne Tagesangaben bekommen ihre Tage aus An- und Abreise. Konten ohne Namen erscheinen als
-„Ohne Namen“ (nie mit der E-Mail-Adresse). Die Warteliste erscheint nicht. Im Formular steht „Mich in der Liste ‚Wer kommt?‘ zeigen“ (Standard: an) – wer
+„Ohne Namen“ (nie mit der E-Mail-Adresse). Die Warteliste erscheint nicht. Im Formular steht „Mich in der Liste ‚Wer kommt?‘ zeigen“ (bei „klär ich noch“: „… zeigen, dass ich noch
+überlege“, bei Absagen: „Allen … zeigen, dass ich nicht komme“; Standard: an) – wer
 das abwählt, zählt nur in der Anzahl mit. Auf der Event-Seite wird „3 sind schon dabei“ zum Link, der die Liste
 aufklappt; ohne Zugriff bleibt es reiner Text. Gefiltert wird auf dem Server.
 
 ## 5. Anmelde-Ablauf
 
-1. Person öffnet den öffentlichen Link → sieht Event-Infos und die drei Knöpfe aus 4.8.
+1. Person öffnet den öffentlichen Link → sieht Event-Infos und das Tages-Raster aus 4.8.
 2. Nicht eingeloggt: **Ohne Konto ist der Standard.** „Ich bin dabei“ öffnet direkt das Formular, ganz am Ende Name
    und E-Mail. Keine Bestätigung per Mail – nur die Info „Wir haben dir alle Infos zur Veranstaltung geschickt“.
    Darüber eine Zeile „Schon ein Konto? Anmelden“ (Passwort, Login-Code oder Magic Link → zurück zum Formular).

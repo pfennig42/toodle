@@ -128,7 +128,7 @@
 		<textarea name="comment" rows="2" maxlength="2000" bind:value={commentText}></textarea>
 	</label>
 
-	<ListOptIn visibility={listVisibility} checked={showInList} />
+	<ListOptIn visibility={listVisibility} checked={showInList} {answer} />
 
 	<div class="actions">
 		<button class="btn btn-primary" disabled={pending}>

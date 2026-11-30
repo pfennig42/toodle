@@ -763,8 +763,6 @@
 	"attendees_empty": "Nobody has answered yet.",
 	"attendees_no_name": "No name",
 	"attendees_show_me": "Show me in the list “Who's coming?”",
-	"attendees_show_me_participants": "Only name and days – visible to everyone who answered.",
-	"attendees_show_me_public": "Only name and days – visible to everyone with the link.",
 	"event_attendees": "Who's coming?",
 	"event_attendees_hint": "A list of names and days so friends see who's there. Everyone can opt out.",
 	"event_attendees_off": "Off",
@@ -777,5 +775,13 @@
 	"event_error_attendees_widen": "Please confirm that the list becomes visible to more people.",
 	"mail_login_or_link": "Or log in right away with this button:",
 	"login_code_label": "Code from the e-mail",
-	"login_error_code": "The code is wrong or has expired. Check the latest e-mail or ask for a new code."
+	"login_error_code": "The code is wrong or has expired. Check the latest e-mail or ask for a new code.",
+	"entry_continue": "Continue",
+	"day_single_title": "Can you make it?",
+	"attendees_show_me_no": "Show everyone in “Who's coming?” that I can't make it",
+	"attendees_show_me_maybe": "Show in “Who's coming?” that I'm still deciding",
+	"attendees_only_name": "Only your name",
+	"attendees_name_and_days": "Only name and days",
+	"attendees_who_participants": "visible to everyone who answered.",
+	"attendees_who_public": "visible to everyone with the link."
 }

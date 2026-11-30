@@ -380,3 +380,17 @@ export function createLogin(email: string, code: string): string {
 	db.close();
 	return token;
 }
+
+/**
+ * Answers in the grid on the event page (one entry per event day: ✓ dabei · ? noch unklar ·
+ * ✗ nicht da) and continues to the fitting form.
+ */
+export async function answerGrid(page: Page, answers: ('dabei' | 'noch unklar' | 'nicht da')[]) {
+	for (const [i, a] of answers.entries())
+		await page
+			.getByRole('radio', { name: new RegExp(`: ${a}$`) })
+			.nth(i)
+			.check();
+	await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+	await ready(page);
+}

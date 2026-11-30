@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
 	activeRegistrations,
+	answerGrid,
 	createEvent,
 	loginAs,
 	outbox,
@@ -46,8 +47,7 @@ async function answerQuestions(page: Page) {
 async function startAsGuest(page: Page, slug: string) {
 	await page.goto(`/e/${slug}`);
 	await ready(page);
-	await page.getByRole('link', { name: 'Ich bin dabei' }).click();
-	await ready(page);
+	await answerGrid(page, ['dabei', 'dabei', 'dabei']);
 	await expect(page.getByRole('heading', { name: 'Wer bist du?' })).toBeVisible();
 	await expect(page.getByText('Schon ein Konto?')).toBeVisible();
 }
@@ -120,7 +120,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	await expect(page.getByRole('link', { name: 'Mit dieser E-Mail anmelden' })).toBeVisible();
 	// not logged in: no rides view here, the account's name is untouched
 	await page.goto(`/e/${slug}`);
-	await expect(page.getByRole('link', { name: 'Ich bin dabei' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Weiter', exact: true })).toBeVisible();
 	expect(userByEmail(kim.email)!.name).toBe('Kim Konto');
 	expect(activeRegistrations(kim.userId, slug)).toBe(1);
 	// the owner learns about it by mail
@@ -192,7 +192,7 @@ test('the real owner of a guest address takes the account over by magic link', a
 	expect(account.email_verified_at).not.toBeNull();
 	expect(account.password_hash).toBeNull();
 	await page.goto(`/e/${slug}`);
-	await expect(page.getByRole('link', { name: 'Ich bin dabei' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Weiter', exact: true })).toBeVisible();
 	// the registration itself stays with the account
 	await owner.goto(`/e/${slug}`);
 	await expect(owner.getByText('✓ Du bist dabei!')).toBeVisible();

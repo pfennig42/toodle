@@ -763,8 +763,6 @@
 	"attendees_empty": "Personne n'a encore répondu.",
 	"attendees_no_name": "Sans nom",
 	"attendees_show_me": "M'afficher dans la liste « Qui vient ? »",
-	"attendees_show_me_participants": "Seulement le nom et les jours – visible par celles et ceux qui ont répondu.",
-	"attendees_show_me_public": "Seulement le nom et les jours – visible par toute personne ayant le lien.",
 	"event_attendees": "Qui vient ?",
 	"event_attendees_hint": "Une liste avec les noms et les jours, pour que les ami·es voient qui sera là. Chacun·e peut s'en retirer.",
 	"event_attendees_off": "Désactivée",
@@ -777,5 +775,13 @@
 	"event_error_attendees_widen": "Confirme que la liste devient visible par plus de monde.",
 	"mail_login_or_link": "Ou connecte-toi directement avec ce bouton :",
 	"login_code_label": "Code reçu par e-mail",
-	"login_error_code": "Le code est incorrect ou a expiré. Vérifie le dernier e-mail ou demande un nouveau code."
+	"login_error_code": "Le code est incorrect ou a expiré. Vérifie le dernier e-mail ou demande un nouveau code.",
+	"entry_continue": "Continuer",
+	"day_single_title": "Tu peux venir ?",
+	"attendees_show_me_no": "Indiquer à tout le monde dans « Qui vient ? » que je ne viens pas",
+	"attendees_show_me_maybe": "Indiquer dans « Qui vient ? » que j'hésite encore",
+	"attendees_only_name": "Seulement ton nom",
+	"attendees_name_and_days": "Seulement le nom et les jours",
+	"attendees_who_participants": "visible par celles et ceux qui ont répondu.",
+	"attendees_who_public": "visible par toute personne ayant le lien."
 }

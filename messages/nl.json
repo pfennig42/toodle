@@ -763,8 +763,6 @@
 	"attendees_empty": "Nog niemand heeft geantwoord.",
 	"attendees_no_name": "Zonder naam",
 	"attendees_show_me": "Mij tonen in de lijst „Wie komt er?“",
-	"attendees_show_me_participants": "Alleen naam en dagen – zichtbaar voor iedereen die heeft geantwoord.",
-	"attendees_show_me_public": "Alleen naam en dagen – zichtbaar voor iedereen met de link.",
 	"event_attendees": "Wie komt er?",
 	"event_attendees_hint": "Een lijst met namen en dagen, zodat vrienden zien wie er is. Iedereen kan zich afmelden voor de lijst.",
 	"event_attendees_off": "Uit",
@@ -777,5 +775,13 @@
 	"event_error_attendees_widen": "Bevestig dat de lijst voor meer mensen zichtbaar wordt.",
 	"mail_login_or_link": "Of log direct in met deze knop:",
 	"login_code_label": "Code uit de e-mail",
-	"login_error_code": "De code klopt niet of is verlopen. Kijk in de nieuwste e-mail of vraag een nieuwe code aan."
+	"login_error_code": "De code klopt niet of is verlopen. Kijk in de nieuwste e-mail of vraag een nieuwe code aan.",
+	"entry_continue": "Verder",
+	"day_single_title": "Kun je?",
+	"attendees_show_me_no": "In „Wie komt er?“ aan iedereen laten zien dat ik niet kom",
+	"attendees_show_me_maybe": "In „Wie komt er?“ laten zien dat ik nog twijfel",
+	"attendees_only_name": "Alleen je naam",
+	"attendees_name_and_days": "Alleen naam en dagen",
+	"attendees_who_participants": "zichtbaar voor iedereen die heeft geantwoord.",
+	"attendees_who_public": "zichtbaar voor iedereen met de link."
 }

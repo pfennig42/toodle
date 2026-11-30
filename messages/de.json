@@ -763,8 +763,6 @@
 	"attendees_empty": "Bisher hat noch niemand geantwortet.",
 	"attendees_no_name": "Ohne Namen",
 	"attendees_show_me": "Mich in der Liste „Wer kommt?“ zeigen",
-	"attendees_show_me_participants": "Nur Name und Tage – sichtbar für alle, die geantwortet haben.",
-	"attendees_show_me_public": "Nur Name und Tage – sichtbar für alle mit dem Link.",
 	"event_attendees": "Wer kommt?",
 	"event_attendees_hint": "Eine Liste mit Namen und Tagen, damit Freund:innen sehen, wer da ist. Jede Person kann sich daraus abwählen.",
 	"event_attendees_off": "Aus",
@@ -777,5 +775,13 @@
 	"event_error_attendees_widen": "Bitte bestätige, dass die Liste für mehr Leute sichtbar wird.",
 	"mail_login_or_link": "Oder melde dich direkt mit diesem Button an:",
 	"login_code_label": "Code aus der E-Mail",
-	"login_error_code": "Der Code stimmt nicht oder ist abgelaufen. Prüfe die neueste Mail oder fordere einen neuen Code an."
+	"login_error_code": "Der Code stimmt nicht oder ist abgelaufen. Prüfe die neueste Mail oder fordere einen neuen Code an.",
+	"entry_continue": "Weiter",
+	"day_single_title": "Kannst du?",
+	"attendees_show_me_no": "Allen in der Liste „Wer kommt?“ zeigen, dass ich nicht komme",
+	"attendees_show_me_maybe": "In der Liste „Wer kommt?“ zeigen, dass ich noch überlege",
+	"attendees_only_name": "Nur dein Name",
+	"attendees_name_and_days": "Nur Name und Tage",
+	"attendees_who_participants": "sichtbar für alle, die geantwortet haben.",
+	"attendees_who_public": "sichtbar für alle mit dem Link."
 }

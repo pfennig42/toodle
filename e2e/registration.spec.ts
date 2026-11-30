@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
 	addPlace,
+	answerGrid,
 	createEvent,
 	loginAs,
 	mockGeocoder,
@@ -46,10 +47,9 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	const anon = await browser.newContext({ locale: 'de-DE' });
 	const anonPage = await anon.newPage();
 	await anonPage.goto(`/e/${slug}`);
-	await expect(anonPage.getByRole('link', { name: 'Ich bin dabei' })).toHaveAttribute(
-		'href',
-		`/e/${slug}?answer=yes#registration`
-	);
+	await ready(anonPage);
+	await answerGrid(anonPage, ['dabei', 'dabei', 'nicht da']);
+	await expect(anonPage.getByRole('heading', { name: 'Wer bist du?' })).toBeVisible();
 	await anon.close();
 
 	const lea = await loginAs(context, 'Lea S.');
