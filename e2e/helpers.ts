@@ -364,3 +364,19 @@ export function slugOf(eventId: string): string {
 	db.close();
 	return row.slug;
 }
+
+/**
+ * A login mail as if it had been sent: token and code stored like the server does, no mail
+ * (keeps the test run under the mail limit per network). Returns the raw link token.
+ */
+export function createLogin(email: string, code: string): string {
+	const db = new Database(DB_PATH);
+	const token = randomBytes(32).toString('base64url');
+	const hash = (s: string) => createHash('sha256').update(s).digest('hex');
+	const now = Math.floor(Date.now() / 1000);
+	db.prepare(
+		'insert into login_token (id, email, next, expires_at, code_hash, code_attempts, created_at) values (?, ?, null, ?, ?, 0, ?)'
+	).run(hash(token), email, now + 900, hash(`${email}:${code}`), now);
+	db.close();
+	return token;
+}

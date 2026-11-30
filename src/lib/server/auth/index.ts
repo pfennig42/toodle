@@ -1,14 +1,17 @@
 import type { Cookies } from '@sveltejs/kit';
-import { and, eq, gt, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm';
+import { randomInt, timingSafeEqual } from 'node:crypto';
 import { dev } from '$app/env';
 import { db } from '../db/index.js';
-import { loginToken, session, user, type User } from '../db/schema.js';
+import { loginToken, session, user, type LoginToken, type User } from '../db/schema.js';
 import { generateToken, hashToken } from './crypto.js';
 
 export const SESSION_COOKIE = 'toodle-session';
 const SESSION_DAYS = 60;
 const RENEW_BELOW_DAYS = 30;
 const LOGIN_TOKEN_MINUTES = 15;
+/** Wrong codes per mail before the code stops working (the link still does) */
+export const MAX_CODE_ATTEMPTS = 5;
 const DAY = 24 * 60 * 60 * 1000;
 
 export type SessionUser = Pick<User, 'id' | 'email' | 'name' | 'locale' | 'onboardedAt'> & {
@@ -87,19 +90,30 @@ export function destroyOtherSessions(userId: string, cookies: Cookies) {
 	}
 }
 
-/** Creates a single-use magic-link token and returns the raw token for the mail. */
-export function createLoginToken(email: string, next: string | null): string {
+/** The code is bound to the address – the same digits for another address are worthless. */
+const codeHash = (email: string, code: string) => hashToken(`${email}:${code}`);
+
+/**
+ * Creates a single-use login: a magic-link token and a 6-digit code for the same mail (typed in
+ * the tab where the login started – the link often opens in another browser). Returns both raw.
+ */
+export function createLoginToken(
+	email: string,
+	next: string | null
+): { token: string; code: string } {
 	const token = generateToken();
+	const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
 	db.delete(loginToken).where(lt(loginToken.expiresAt, new Date())).run();
 	db.insert(loginToken)
 		.values({
 			id: hashToken(token),
 			email,
 			next,
+			codeHash: codeHash(email, code),
 			expiresAt: new Date(Date.now() + LOGIN_TOKEN_MINUTES * 60 * 1000)
 		})
 		.run();
-	return token;
+	return { token, code };
 }
 
 function findUsableToken(token: string) {
@@ -120,34 +134,68 @@ export function isLoginTokenUsable(token: string): boolean {
 	return findUsableToken(token) !== undefined;
 }
 
+type LoginResult = { user: User; next: string | null } | null;
+
 /** Consumes the token and returns the (possibly newly created) user plus redirect target. */
-export function consumeLoginToken(token: string): { user: User; next: string | null } | null {
+export function consumeLoginToken(token: string): LoginResult {
 	return db.transaction((tx) => {
 		const row = findUsableToken(token);
-		if (!row) return null;
-		tx.update(loginToken).set({ usedAt: new Date() }).where(eq(loginToken.id, row.id)).run();
-		const now = new Date();
-		let account = tx.select().from(user).where(eq(user.email, row.email)).get();
-		if (!account) {
-			account = tx
-				.insert(user)
-				.values({ email: row.email, emailVerifiedAt: now })
-				.returning()
-				.get();
-		} else if (!account.emailVerifiedAt) {
-			// A silent guest account (docs/konzept.md 5): anyone could have typed this address. Now
-			// that the owner proved it, whoever created it loses access – sessions and any password
-			// set before go; registrations and profile stay.
-			tx.delete(session).where(eq(session.userId, account.id)).run();
-			account = tx
-				.update(user)
-				.set({ emailVerifiedAt: now, passwordHash: null })
-				.where(eq(user.id, account.id))
-				.returning()
-				.get();
-		}
-		return { user: account, next: row.next };
+		return row ? useLogin(tx, row) : null;
 	});
+}
+
+/**
+ * Logs in with the code from the mail. Wrong codes count against every open login of the
+ * address; after MAX_CODE_ATTEMPTS a code is dead (the link in the same mail still works).
+ */
+export function consumeLoginCode(email: string, code: string): LoginResult {
+	return db.transaction((tx) => {
+		const open = tx
+			.select()
+			.from(loginToken)
+			.where(
+				and(
+					eq(loginToken.email, email),
+					isNull(loginToken.usedAt),
+					gt(loginToken.expiresAt, new Date())
+				)
+			)
+			.orderBy(desc(loginToken.createdAt))
+			.all()
+			.filter((r) => r.codeHash && r.codeAttempts < MAX_CODE_ATTEMPTS);
+		const wanted = Buffer.from(codeHash(email, code));
+		const row = open.find((r) => timingSafeEqual(Buffer.from(r.codeHash!), wanted));
+		if (row) return useLogin(tx, row);
+		for (const r of open)
+			tx.update(loginToken)
+				.set({ codeAttempts: r.codeAttempts + 1 })
+				.where(eq(loginToken.id, r.id))
+				.run();
+		return null;
+	});
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+function useLogin(tx: Tx, row: LoginToken): LoginResult {
+	tx.update(loginToken).set({ usedAt: new Date() }).where(eq(loginToken.id, row.id)).run();
+	const now = new Date();
+	let account = tx.select().from(user).where(eq(user.email, row.email)).get();
+	if (!account) {
+		account = tx.insert(user).values({ email: row.email, emailVerifiedAt: now }).returning().get();
+	} else if (!account.emailVerifiedAt) {
+		// A silent guest account (docs/konzept.md 5): anyone could have typed this address. Now
+		// that the owner proved it, whoever created it loses access – sessions and any password
+		// set before go; registrations and profile stay.
+		tx.delete(session).where(eq(session.userId, account.id)).run();
+		account = tx
+			.update(user)
+			.set({ emailVerifiedAt: now, passwordHash: null })
+			.where(eq(user.id, account.id))
+			.returning()
+			.get();
+	}
+	return { user: account, next: row.next };
 }
 
 /** Where to go after login: onboarding first, then the requested page. */

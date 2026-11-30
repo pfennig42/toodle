@@ -278,7 +278,7 @@ aufklappt; ohne Zugriff bleibt es reiner Text. Gefiltert wird auf dem Server.
      funktionieren Mitfahr-Ansicht, Ändern und Hinweise wie bei allen anderen.
    - Gibt es zur E-Mail schon ein Konto, wird die Anmeldung diesem zugeordnet, das Gerät aber **nicht** eingeloggt
      (eine eingetippte Adresse beweist nichts). Eine bestehende Anmeldung lässt sich so nicht überschreiben.
-   - Der erste Magic Link bestätigt die Adresse: andere Sitzungen und ein vorher gesetztes Passwort verfallen – wer
+   - Der erste Login per Mail (Link oder Code) bestätigt die Adresse: andere Sitzungen und ein vorher gesetztes Passwort verfallen – wer
      mit fremder Adresse ein Konto angelegt hat, verliert den Zugang.
 3. Formular ausfüllen; im Reise-Feld werden gespeicherte Orte angeboten, neue Orte können direkt im Profil
    gespeichert werden.
@@ -305,17 +305,17 @@ aufklappt; ohne Zugriff bleibt es reiner Text. Gefiltert wird auf dem Server.
 
 ## 7. Technik (Vorschlag)
 
-| Bereich    | Wahl                                                                                                                        | Begründung                                                  |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Framework  | SvelteKit (Svelte 5, TypeScript), Node-Adapter                                                                              | Server + UI in einem, wenig Ballast, gute PWA-Unterstützung |
-| Datenbank  | SQLite + Drizzle ORM                                                                                                        | Kein separater DB-Container, triviales Backup               |
-| Auth       | Eigene Implementierung: optionales Passwort (scrypt aus `node:crypto`) + Magic Link (Token-Hash in DB), Session-Cookie      | Klein, keine Abhängigkeit                                   |
-| Mail       | SMTP via Nodemailer; Betrieb über Brevo (smtp-relay.brevo.com)                                                              | Anbieter bleibt austauschbar                                |
-| i18n       | Paraglide JS                                                                                                                | Typsicher, gut mit SvelteKit                                |
-| Styling    | Eigenes CSS mit Custom Properties (Light/Dark-Tokens)                                                                       | Neutral, keine Framework-Optik                              |
-| Karten     | Leaflet + OSM-Tiles; Adresssuche über Photon/Nominatim (Endpoint konfigurierbar)                                            | Offen, selbst hostbar                                       |
-| PWA        | @vite-pwa/sveltekit                                                                                                         | Manifest + Service Worker                                   |
-| Deployment | Docker Compose, hinter vorhandenem Caddy-Container (`/srv/edge`, `network_mode: host`); toodle lauscht auf `127.0.0.1:3100` | Koexistenz mit OpenDogMap                                   |
+| Bereich    | Wahl                                                                                                                                 | Begründung                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Framework  | SvelteKit (Svelte 5, TypeScript), Node-Adapter                                                                                       | Server + UI in einem, wenig Ballast, gute PWA-Unterstützung |
+| Datenbank  | SQLite + Drizzle ORM                                                                                                                 | Kein separater DB-Container, triviales Backup               |
+| Auth       | Eigene Implementierung: optionales Passwort (scrypt aus `node:crypto`) + Login-Mail mit Link und Code (Hashes in DB), Session-Cookie | Klein, keine Abhängigkeit                                   |
+| Mail       | SMTP via Nodemailer; Betrieb über Brevo (smtp-relay.brevo.com)                                                                       | Anbieter bleibt austauschbar                                |
+| i18n       | Paraglide JS                                                                                                                         | Typsicher, gut mit SvelteKit                                |
+| Styling    | Eigenes CSS mit Custom Properties (Light/Dark-Tokens)                                                                                | Neutral, keine Framework-Optik                              |
+| Karten     | Leaflet + OSM-Tiles; Adresssuche über Photon/Nominatim (Endpoint konfigurierbar)                                                     | Offen, selbst hostbar                                       |
+| PWA        | @vite-pwa/sveltekit                                                                                                                  | Manifest + Service Worker                                   |
+| Deployment | Docker Compose, hinter vorhandenem Caddy-Container (`/srv/edge`, `network_mode: host`); toodle lauscht auf `127.0.0.1:3100`          | Koexistenz mit OpenDogMap                                   |
 
 ## 8. Datenmodell (Entwurf)
 

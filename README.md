@@ -26,7 +26,7 @@ Migrationen in `drizzle/` werden beim Serverstart automatisch angewendet.
 Texte liegen in `messages/{de,en,fr,nl}.json` (`npm run i18n` erzeugt daraus `src/lib/paraglide`). Neue Sprache:
 Datei anlegen, Kürzel in `project.inlang/settings.json` ergänzen, Namen in `src/lib/components/LocaleSwitch.svelte`.
 
-Ohne `SMTP_HOST` werden Mails (z. B. Login-Links) in der Server-Konsole ausgegeben.
+Ohne `SMTP_HOST` werden Mails (z. B. Login-Codes und -Links) in der Server-Konsole ausgegeben.
 
 ### Benachrichtigungen
 

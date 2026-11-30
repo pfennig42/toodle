@@ -13,12 +13,14 @@
 	// svelte-ignore state_referenced_locally
 	let email = $state(form && 'email' in form ? (form.email ?? '') : '');
 	let passwordInput = $state<HTMLInputElement | null>(null);
+	let codeInput = $state<HTMLInputElement | null>(null);
 
 	const errors = {
 		email: m.login_error_email,
 		credentials: m.login_error_credentials,
 		rate: m.login_error_rate,
-		mail: m.login_error_mail
+		mail: m.login_error_mail,
+		code: m.login_error_code
 	};
 
 	const step = $derived(form && 'step' in form && form.step === 'password' ? 'password' : 'email');
@@ -28,6 +30,10 @@
 	// Jump straight into the password field once we know the account has one.
 	$effect(() => {
 		if (step === 'password') passwordInput?.focus();
+	});
+	// … and into the code field once the mail is on its way
+	$effect(() => {
+		codeInput?.focus();
 	});
 
 	/** Back to the event's form, without an account */
@@ -50,6 +56,24 @@
 	{#if form && 'sent' in form && form.sent}
 		<h1>{m.login_sent_title()}</h1>
 		<p>{m.login_sent_text({ email: form.sent })}</p>
+		<form method="post" action="?/code" class="stack" use:enhance={submit}>
+			<input type="hidden" name="email" value={form.sent} />
+			<input type="hidden" name="next" value={next ?? ''} />
+			<label class="field">
+				<span>{m.login_code_label()}</span>
+				<input
+					bind:this={codeInput}
+					class="code"
+					name="code"
+					inputmode="numeric"
+					autocomplete="one-time-code"
+					maxlength="7"
+					required
+				/>
+			</label>
+			{#if error}<p class="error" role="alert">{error}</p>{/if}
+			<button class="btn btn-primary" disabled={pending}>{m.login_submit()}</button>
+		</form>
 		<p class="muted">{m.login_sent_hint()}</p>
 		<p class="muted small">{m.login_sent_password_tip()}</p>
 		<form method="get">
@@ -165,5 +189,12 @@
 
 	.btn-primary {
 		align-self: flex-start;
+	}
+
+	.code {
+		max-width: 10rem;
+		font-size: 1.4rem;
+		letter-spacing: 0.3em;
+		font-variant-numeric: tabular-nums;
 	}
 </style>

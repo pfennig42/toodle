@@ -180,7 +180,7 @@ test('the real owner of a guest address takes the account over by magic link', a
 	await owner.getByLabel('E-Mail').fill(email);
 	await owner.getByRole('button', { name: 'Weiter' }).click();
 	// a password exists – the owner uses the link instead
-	await owner.getByRole('button', { name: /Link/ }).click();
+	await owner.getByRole('button', { name: /Code per E-Mail/ }).click();
 	await expect(owner.getByRole('heading', { name: 'Schau in dein Postfach' })).toBeVisible();
 	const mail = outbox(email).at(-1)!;
 	const link = new URL(mail.text.match(/https?:\/\/\S+\/auth\/link\?token=\S+/)![0]);

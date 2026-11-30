@@ -67,10 +67,16 @@ export const loginToken = sqliteTable(
 		next: text('next'),
 		expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
 		usedAt: integer('used_at', { mode: 'timestamp' }),
+		/** the 6-digit code from the same mail, typed in the tab where the login started */
+		codeHash: text('code_hash'),
+		/** wrong codes tried – the code stops working after a few */
+		codeAttempts: integer('code_attempts').notNull().default(0),
 		createdAt: createdAt()
 	},
 	(t) => [index('login_token_email_idx').on(t.email)]
 );
+
+export type LoginToken = typeof loginToken.$inferSelect;
 
 /** Pending change of an account's e-mail address; id = SHA-256 of the token mailed to it. */
 export const emailChange = sqliteTable(

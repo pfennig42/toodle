@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createEvent, loginAs, outbox, ready, setPassword } from './helpers';
+import { createEvent, createLogin, loginAs, outbox, ready, setPassword } from './helpers';
 
 test('email first: new people get a link, accounts with a password are asked for it', async ({
 	browser,
@@ -10,11 +10,13 @@ test('email first: new people get a link, accounts with a password are asked for
 	await page.goto('/login');
 	await ready(page);
 	await expect(page.getByLabel('Passwort')).toHaveCount(0);
-	await page.getByLabel('E-Mail').fill(fresh);
+	await page.getByLabel('E-Mail', { exact: true }).fill(fresh);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByRole('heading', { name: 'Schau in dein Postfach' })).toBeVisible();
 	await expect(page.getByText(fresh)).toBeVisible();
-	expect(outbox(fresh).map((m) => m.subject)).toEqual(['Dein Login-Link für toodle']);
+	expect(outbox(fresh).map((m) => m.subject)).toEqual([
+		expect.stringMatching(/^\d{6} ist dein Code für toodle$/)
+	]);
 
 	// --- existing account with password
 	const ctx = await browser.newContext();
@@ -22,7 +24,7 @@ test('email first: new people get a link, accounts with a password are asked for
 	setPassword(anna.userId, 'geheim-und-lang');
 
 	await page.getByRole('button', { name: 'Andere E-Mail-Adresse' }).click();
-	await page.getByLabel('E-Mail').fill(anna.email.toUpperCase());
+	await page.getByLabel('E-Mail', { exact: true }).fill(anna.email.toUpperCase());
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	const password = page.getByLabel('Passwort');
 	await expect(password).toBeFocused();
@@ -36,17 +38,17 @@ test('email first: new people get a link, accounts with a password are asked for
 	// "change" goes back to step one
 	await page.getByRole('button', { name: 'Ändern' }).click();
 	await expect(page.getByLabel('Passwort')).toHaveCount(0);
-	await page.getByLabel('E-Mail').fill(anna.email);
+	await page.getByLabel('E-Mail', { exact: true }).fill(anna.email);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
 	// link instead of password
-	await page.getByRole('button', { name: 'Stattdessen Login-Link per E-Mail' }).click();
+	await page.getByRole('button', { name: 'Stattdessen Code per E-Mail' }).click();
 	await expect(page.getByRole('heading', { name: 'Schau in dein Postfach' })).toBeVisible();
-	expect(outbox(anna.email).map((m) => m.subject)).toContain('Dein Login-Link für toodle');
+	expect(outbox(anna.email).at(-1)!.subject).toMatch(/ist dein Code für toodle$/);
 
 	// and with the right password
 	await page.getByRole('button', { name: 'Andere E-Mail-Adresse' }).click();
-	await page.getByLabel('E-Mail').fill(anna.email);
+	await page.getByLabel('E-Mail', { exact: true }).fill(anna.email);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByLabel('Passwort').fill('geheim-und-lang');
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
@@ -81,7 +83,7 @@ test('after logging in from an event page you are back at the event, form open',
 		'href',
 		`/e/${slug}?answer=yes#registration`
 	);
-	await page.getByLabel('E-Mail').fill(paula.email);
+	await page.getByLabel('E-Mail', { exact: true }).fill(paula.email);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await page.getByLabel('Passwort').fill('geheim-und-lang');
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
@@ -105,7 +107,7 @@ test('the login link logs you in straight away – a plain fetch (mail scanner) 
 
 	await page.goto('/login');
 	await ready(page);
-	await page.getByLabel('E-Mail').fill(rita.email);
+	await page.getByLabel('E-Mail', { exact: true }).fill(rita.email);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByRole('heading', { name: 'Schau in dein Postfach' })).toBeVisible();
 	const mail = outbox(rita.email).at(-1)!;
@@ -133,4 +135,86 @@ test('the login link logs you in straight away – a plain fetch (mail scanner) 
 	await expect(
 		fresh.getByRole('heading', { name: 'Dieser Link ist schon verbraucht' })
 	).toBeVisible();
+});
+
+test('the code from the mail logs you in right here – after a few wrong tries only the link works', async ({
+	browser,
+	page
+}) => {
+	const owner = await loginAs(await browser.newContext(), 'Olga');
+	const slug = createEvent(owner.userId, {
+		title: 'Herbstfest',
+		fields: [{ type: 'long_text', label: 'Essenswunsch' }]
+	});
+	// an account without password: the mail goes out right away
+	const paula = await loginAs(await browser.newContext(), 'Paula Code');
+	const codeOf = (email: string) =>
+		outbox(email)
+			.at(-1)!
+			.subject.match(/^(\d{6}) /)![1];
+	const wrong = (code: string) => (code === '000000' ? '111111' : '000000');
+
+	await page.goto(`/e/${slug}?answer=yes`);
+	await ready(page);
+	await page
+		.locator('p', { hasText: 'Schon ein Konto?' })
+		.getByRole('link', { name: 'Anmelden' })
+		.click();
+	await ready(page);
+	await page.getByLabel('E-Mail', { exact: true }).fill(paula.email);
+	await page.getByRole('button', { name: 'Weiter' }).click();
+	await expect(page.getByRole('heading', { name: 'Schau in dein Postfach' })).toBeVisible();
+	const field = page.getByLabel('Code aus der E-Mail');
+	await expect(field).toBeFocused();
+	const code = codeOf(paula.email);
+	expect(outbox(paula.email).at(-1)!.text).toContain(code);
+
+	await field.fill(wrong(code));
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+	await expect(page.getByRole('alert')).toHaveText(/Der Code stimmt nicht/);
+	// spaces are fine („123 456“)
+	await field.fill(`${code.slice(0, 3)} ${code.slice(3)}`);
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+	// logged in, in this tab, back at the event's form
+	await page.waitForURL(new RegExp(`/e/${slug}\\?answer=yes`));
+	await expect(page.getByLabel('Essenswunsch')).toBeVisible();
+});
+
+test('after five wrong codes the code is dead – the link from the same mail still works', async ({
+	browser
+}, testInfo) => {
+	test.skip(testInfo.project.name !== 'desktop', 'server-side behaviour – once is enough');
+	const lea = await loginAs(await browser.newContext(), 'Lea Code');
+	const token = createLogin(lea.email, '424242');
+	const ctx = await browser.newContext({ locale: 'de-DE' });
+	const tryCode = (code: string) =>
+		ctx.request.post('/login?/code', {
+			form: { email: lea.email, code, next: '' },
+			headers: { origin: 'http://localhost:4317', 'x-sveltekit-action': 'true' },
+			maxRedirects: 0
+		});
+
+	// control: the same post with the right code logs in
+	const tim = await loginAs(await browser.newContext(), 'Tim Code');
+	createLogin(tim.email, '135790');
+	const ok = await (
+		await browser.newContext()
+	).request.post('/login?/code', {
+		form: { email: tim.email, code: '135790', next: '' },
+		headers: { origin: 'http://localhost:4317', 'x-sveltekit-action': 'true' }
+	});
+	expect((await ok.json()).type).toBe('redirect');
+
+	for (let i = 0; i < 5; i++) {
+		const res = await tryCode('000000');
+		expect((await res.json()).type).toBe('failure');
+	}
+	// the right code – too late
+	expect((await (await tryCode('424242')).json()).type).toBe('failure');
+
+	// the link from the same mail still works
+	const other = await ctx.newPage();
+	await other.goto(`/auth/link?token=${encodeURIComponent(token)}`);
+	await expect(other.getByRole('heading', { name: 'Meine Veranstaltungen' })).toBeVisible();
+	await ctx.close();
 });

@@ -85,6 +85,8 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)}
 /** Minimal, neutral HTML layout: paragraphs, an optional list, one button and a footer. */
 export function renderMail(opts: {
 	paragraphs: string[];
+	/** a one-time code, set apart and large (login mails) */
+	code?: string;
 	items?: string[];
 	after?: string[];
 	/** the button – none e.g. for a cancelled event (there's nothing left to open) */
@@ -94,6 +96,7 @@ export function renderMail(opts: {
 }): { text: string; html: string } {
 	const text = [
 		...opts.paragraphs,
+		...(opts.code ? [opts.code] : []),
 		...(opts.items?.length ? [opts.items.map((i) => `• ${i}`).join('\n')] : []),
 		...(opts.after ?? []),
 		...(opts.action ? [`${opts.action.label}: ${opts.action.url}`] : []),
@@ -106,6 +109,7 @@ export function renderMail(opts: {
 <div style="max-width:480px;margin:0 auto;background:#fff;border:1px solid #ddd8ce;border-radius:10px;padding:24px">
 <p style="margin:0 0 16px;font-weight:700;font-size:18px;color:#2f6b4f">toodle<span style="color:#c4472e">.</span><span style="font-weight:400">lu</span></p>
 ${opts.paragraphs.map(p).join('\n')}
+${opts.code ? `<p style="margin:0 0 16px;font-size:28px;font-weight:700;letter-spacing:6px;font-family:ui-monospace,monospace">${escape(opts.code)}</p>` : ''}
 ${opts.items?.length ? `<ul style="margin:0 0 16px;padding-left:20px;line-height:1.6">${opts.items.map((i) => `<li>${escape(i)}</li>`).join('')}</ul>` : ''}
 ${(opts.after ?? []).map(p).join('\n')}
 ${opts.action ? `<p style="margin:24px 0"><a href="${escape(opts.action.url)}" style="background:#2f6b4f;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;display:inline-block">${escape(opts.action.label)}</a></p>` : ''}

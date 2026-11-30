@@ -2,7 +2,12 @@ import { fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
 import { user } from '#lib/server/db/schema.js';
-import { afterLoginTarget, createSession } from '#lib/server/auth/index.js';
+import {
+	afterLoginTarget,
+	consumeLoginCode,
+	createSession,
+	destroySession
+} from '#lib/server/auth/index.js';
 import { sendLoginLink } from '#lib/server/auth/login-link.js';
 import { DUMMY_HASH, verifyPassword } from '#lib/server/auth/crypto.js';
 import { createRateLimiter } from '#lib/server/auth/rate-limit.js';
@@ -17,6 +22,8 @@ const passwordPerEmail = createRateLimiter(10, QUARTER_HOUR);
 const passwordPerIp = createRateLimiter(30, QUARTER_HOUR);
 /** Step 1 tells whether an account has a password – limit how fast that can be probed. */
 const lookupPerIp = createRateLimiter(30, QUARTER_HOUR);
+/** Codes are short – on top of the per-code limit, few tries per network. */
+const codePerIp = createRateLimiter(20, QUARTER_HOUR);
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	const next = safeNext(url.searchParams.get('next'));
@@ -83,6 +90,27 @@ export const actions: Actions = {
 
 		createSession(account.id, cookies);
 		redirect(303, afterLoginTarget(account, next));
+	},
+
+	/**
+	 * The code from the login mail, typed where the login started (docs/konzept.md 5) – the link
+	 * in the mail often opens in another browser. Stays on the "check your inbox" step on errors.
+	 */
+	code: async ({ request, cookies, getClientAddress }) => {
+		const form = await request.formData();
+		const email = normalizeEmail(form.get('email'));
+		const next = safeNext(form.get('next'));
+		if (!email) return fail(400, { email: '', next, error: 'email' as const });
+		const code = String(form.get('code') ?? '').replace(/\D/g, '');
+		if (!codePerIp.take(getClientAddress()))
+			return fail(429, { sent: email, next, error: 'rate' as const });
+		const result = code.length === 6 ? consumeLoginCode(email, code) : null;
+		if (!result) return fail(400, { sent: email, next, error: 'code' as const });
+		destroySession(cookies);
+		createSession(result.user.id, cookies);
+		// one-time "you're logged in" banner, as after the link (onboarding greets on its own)
+		if (result.user.onboardedAt) cookies.set('toodle-flash', 'login', { path: '/', maxAge: 60 });
+		redirect(303, afterLoginTarget(result.user, result.next));
 	},
 
 	/** "Send me a link instead" (also the way out of a forgotten password). */

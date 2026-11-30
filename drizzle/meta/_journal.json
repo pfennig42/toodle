@@ -120,6 +120,13 @@
       "when": 1796073787522,
       "tag": "0016_attendee_list",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796074253623,
+      "tag": "0017_login_code",
+      "breakpoints": true
     }
   ]
 }
