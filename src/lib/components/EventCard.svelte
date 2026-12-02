@@ -85,20 +85,16 @@
 		gap: var(--space-4);
 		align-items: center;
 		padding: var(--space-4);
-		border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
 		background: var(--surface);
-		box-shadow: var(--shadow-1);
 		color: var(--text);
 		text-decoration: none;
-		transition:
-			box-shadow var(--dur) var(--ease),
-			transform var(--dur) var(--ease);
+		transition: border-color var(--dur) var(--ease);
 	}
 
 	.event-card:hover {
-		box-shadow: var(--shadow-2);
-		transform: translateY(-1px);
+		border-color: var(--text-muted);
 	}
 
 	.date-sheet {
@@ -126,8 +122,9 @@
 
 	.day {
 		padding: 0.3rem 0 0.35rem;
+		font-family: var(--font-mono);
 		font-size: var(--fs-headline);
-		font-weight: 700;
+		font-weight: 600;
 	}
 
 	.text {

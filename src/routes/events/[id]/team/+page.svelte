@@ -61,17 +61,13 @@
 						onfocus={(e) => e.currentTarget.select()}
 					/>
 					<button type="button" class="btn small" onclick={() => copy(form.inviteUrl)}
-						><Icon name={copied ? 'check' : 'copy'} size={16} />{copied
-							? m.copied()
-							: m.copy()}</button
+						>{copied ? m.copied() : m.copy()}</button
 					>
 				</div>
 				<p class="caption">{m.team_invite_once()}</p>
 			{:else}
 				<form method="post" action="?/invite" use:enhance>
-					<button class="btn btn-primary"
-						><Icon name="link" size={18} />{m.team_invite_create()}</button
-					>
+					<button class="btn btn-primary">{m.team_invite_create()}</button>
 				</form>
 			{/if}
 			{#if data.pendingInvites}
@@ -109,7 +105,7 @@
 		padding: 0;
 		border: 0;
 		background: none;
-		font-family: ui-monospace, monospace;
+		font-family: var(--font-mono);
 		font-size: var(--fs-caption);
 		box-shadow: none;
 	}

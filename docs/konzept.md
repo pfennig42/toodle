@@ -308,7 +308,7 @@ Antwort: „maalik, Pfennig, Rhesus – alle Tage“, eine eigene Zeile nur für
 - **Theme**: hell/dunkel, folgt dem System, manuell umschaltbar.
 - **Sprachen**: Deutsch und Englisch; alle Texte über i18n, sodass weitere EU-Sprachen nur Übersetzungsdateien sind.
   Datums-/Zeitformate nach Locale; Zeitzone pro Event.
-- **Design**: neutral, ruhig, zugänglich (Kontrast, Tastaturbedienung). Keine Landingpage mit Marketing.
+- **Design**: neutral, ruhig, zugänglich (Kontrast, Tastaturbedienung). Die Startseite zeigt die Idee (ein Bild, drei Schritte, ein Beispiel zum Ausprobieren unter /demo) statt zu werben; alles Weitere steht auf /about.
 - **Datenschutz**: Datensparsam; grobe Ortsangaben nach außen; Kontaktdaten nur für Mitteilnehmende desselben
   Events; eine Namensliste („Wer kommt?“, nur Name + Tage) nur, wenn die Orga sie einschaltet und man sich
   nicht abgewählt hat; Account samt Daten

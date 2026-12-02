@@ -90,16 +90,14 @@
 					type="button"
 					class="btn small"
 					aria-expanded={panel === 'add'}
-					onclick={() => toggle('add')}
-					><Icon name="plus" size={16} stroke={2.2} />{m.participants_add()}</button
+					onclick={() => toggle('add')}>{m.participants_add()}</button
 				>
 				{#if active.length}
 					<button
 						type="button"
 						class="btn small"
 						aria-expanded={panel === 'message'}
-						onclick={() => toggle('message')}
-						><Icon name="mail" size={16} />{m.participants_message()}</button
+						onclick={() => toggle('message')}>{m.participants_message()}</button
 					>
 				{/if}
 			</div>
@@ -214,9 +212,7 @@
 						</p>
 					{/if}
 					<div class="actions">
-						<button class="btn btn-primary"
-							><Icon name="mail" size={18} />{m.participants_message_send()}</button
-						>
+						<button class="btn btn-primary">{m.participants_message_send()}</button>
 						<button type="button" class="btn-plain" onclick={() => (panel = null)}
 							>{m.cancel()}</button
 						>
@@ -445,7 +441,7 @@
 				<a
 					class="btn small"
 					href={`${resolve('/events/[id]/participants.csv', { id: data.event.id })}`}
-					download><Icon name="download" size={16} />{m.participants_export()}</a
+					download>{m.participants_export()}</a
 				>
 				{#if withdrawnCount || waitingCount || maybeCount || declinedCount}
 					<a
@@ -460,7 +456,6 @@
 		</section>
 	{:else}
 		<div class="card empty">
-			<Icon name="users" size={36} stroke={1.5} />
 			<p>{m.participants_empty()}</p>
 		</div>
 	{/if}

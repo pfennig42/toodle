@@ -13,8 +13,8 @@
 		"travel",
 		"lifestyle"
 	],
-	"background_color": "#f7f5f0",
-	"theme_color": "#2f6b4f",
+	"background_color": "#ffffff",
+	"theme_color": "#1f6a4a",
 	"icons": [
 		{
 			"src": "/icons/icon.svg",

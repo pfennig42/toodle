@@ -2,7 +2,6 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
-	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -55,7 +54,6 @@
 
 <section class="sheet">
 	{#if form && 'sent' in form && form.sent}
-		<span class="sheet-icon"><Icon name="mail" size={26} /></span>
 		<h1>{m.login_sent_title()}</h1>
 		<p>{m.login_sent_text({ email: form.sent })}</p>
 		<form method="post" action="?/code" class="stack" use:enhance={submit}>
@@ -85,7 +83,6 @@
 			</form>
 		</div>
 	{:else if step === 'password'}
-		<span class="sheet-icon"><Icon name="user" size={26} /></span>
 		<h1>{m.login_title()}</h1>
 		<form method="get" class="who">
 			{#if next}<input type="hidden" name="next" value={next} />{/if}
@@ -127,7 +124,6 @@
 			<span class="caption">{m.login_forgot_hint()}</span>
 		</form>
 	{:else}
-		<span class="sheet-icon"><Icon name="mail" size={26} /></span>
 		{#if data.event}
 			<h1>{m.login_welcome_title({ title: data.event.title })}</h1>
 			<p class="muted">{m.login_welcome_intro()}</p>
@@ -190,7 +186,7 @@
 	.code {
 		max-width: 11rem;
 		font-size: var(--fs-headline);
+		font-family: var(--font-mono);
 		letter-spacing: 0.3em;
-		font-variant-numeric: tabular-nums;
 	}
 </style>

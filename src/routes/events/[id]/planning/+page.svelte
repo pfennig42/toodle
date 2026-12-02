@@ -35,7 +35,6 @@
 
 {#if data.total === 0 && data.undecided === 0}
 	<div class="card empty">
-		<Icon name="calendar" size={36} stroke={1.5} />
 		<p>{m.participants_empty()}</p>
 	</div>
 {:else}
@@ -166,8 +165,7 @@
 					{/each}
 					<a
 						class="btn small align-start"
-						href={resolve('/events/[id]/rides', { id: data.event.id })}
-						><Icon name="car" size={16} />{m.planning_to_rides()}</a
+						href={resolve('/events/[id]/rides', { id: data.event.id })}>{m.planning_to_rides()}</a
 					>
 				</section>
 			{/if}

@@ -1,9 +1,10 @@
 /**
  * Texts of the start page (/ when logged out) and of /about. Longer prose than the rest of the
  * app, so it lives here per language instead of in single message keys.
- * The start page only says what toodle does; the motivation lives in the blog article,
- * the personal part on /about.
- * Style: short sentences, concrete, no dashes, no sales pitch.
+ * The start page: a few personal lines, a picture, the example, and plainly what happens to
+ * data and how the matching works. Features, fit and questions are on /about.
+ * English is the source for new texts; the German version is translated by hand.
+ * Style: short sentences, concrete, first person where it's personal, no sales pitch.
  */
 import type { Locale } from './paraglide/runtime.js';
 
@@ -11,12 +12,56 @@ import type { Locale } from './paraglide/runtime.js';
 export type Linked = { before: string; link: string; after: string };
 
 export type Home = {
-	intro: { title: string; text: string; cta: string; note: string };
-	steps: { title: string; items: { lead: string; text: string }[] };
-	features: { title: string; groups: { title: string; items: string[] }[] };
-	fit: { title: string; text: string; items: string[]; after: string };
-	privacy: { title: string; items: string[] };
-	article: Linked;
+	intro: { title: string; text: string; signature: string; cta: string; demo: string };
+	/** what the animation shows, for screen readers – and its legend */
+	scene: { label: string; driver: string; seeker: string; event: string };
+	steps: { title: string; items: string[] };
+	data: { title: string; items: string[] };
+	matching: { title: string; items: string[] };
+	more: string;
+};
+
+/* The source text of the start page. */
+const enHome: Home = {
+	intro: {
+		title: 'Event sign-up with carpooling built in.',
+		text: "I built toodle for events that are hard to reach without a car: a youth camp, a club weekend, a wedding in the countryside. When people sign up, they also say where they're starting from and whether they have room in their car. Then everyone can see who could take whom.",
+		signature: 'pfennig',
+		cta: 'Create an event',
+		demo: 'Try the example'
+	},
+	scene: {
+		label:
+			'A map: two cars drive to the event and pick up three people on the way who need a ride.',
+		driver: 'drives',
+		seeker: 'needs a ride',
+		event: 'the event'
+	},
+	steps: {
+		title: 'How it works',
+		items: [
+			'You create the event: title, place, dates. Add your own questions if you need any.',
+			'You share the link. Guests sign up without an account.',
+			"Everyone who signed up sees who is on their way and gets in touch directly. toodle doesn't book seats."
+		]
+	},
+	data: {
+		title: 'What happens to your data',
+		items: [
+			'Stored: name, e-mail address, the days you come, your answers, and for each trip a starting point and a rough time.',
+			'Other guests see the town or district of your starting point, never the address. Contact details are only shown to people at the same event.',
+			'Registrations are deleted one year after the event. You can delete your account at any time.',
+			'No analytics, no ads, no external scripts or fonts. The Content Security Policy only allows this server, which you can check in your browser.'
+		]
+	},
+	matching: {
+		title: 'How the matching works',
+		items: [
+			'Detours are estimated from the distance: straight line × 1.3 at 60 km/h. If an instance runs its own OSRM server, real driving times are used instead.',
+			'The address search goes through this server to Photon (komoot), map tiles come from OpenStreetMap the same way. They get the search term or the map section, not your IP address.'
+		]
+	},
+	more: 'Features and questions'
 };
 
 export type About = {
@@ -24,6 +69,9 @@ export type About = {
 	intro: string;
 	article: Linked;
 	feedback: string;
+	features: { title: string; groups: { title: string; items: string[] }[] };
+	fit: { title: string; text: string; items: string[]; after: string };
+	privacy: { title: string; items: string[] };
 	costs: { title: string; before: string; after: string; coffee: string };
 	faq: { title: string; items: { q: string; a: string }[] };
 };
@@ -31,34 +79,19 @@ export type About = {
 export type Landing = { home: Home; about: About };
 
 const de: Landing = {
-	home: {
-		intro: {
-			title: 'Anmeldung und Anreise an einem Ort.',
-			text: 'toodle ist ein Anmeldetool für Veranstaltungen. Neben den üblichen Angaben fragt es, wann und von wo jemand anreist und ob ein Auto dabei ist. Daraus entsteht eine Übersicht, wer mit wem fahren könnte. Die Absprache selbst bleibt bei euch.',
-			cta: 'Veranstaltung anlegen',
-			note: 'Kostenlos, ohne Werbung und ohne Tracking.'
+	// TODO(translate): German start page – the English source is used until it's translated.
+	home: enHome,
+	about: {
+		title: 'Über toodle',
+		intro:
+			'toodle probiert eine Idee aus: Mitfahrgelegenheiten entstehen bei der Anmeldung zur Veranstaltung, nicht in einer eigenen App. Wer sich sowieso anmeldet, sagt dabei auch, von wo die Anreise losgeht.',
+		article: {
+			before: 'Wie es dazu kam, steht ausführlich im Blog: ',
+			link: 'Tüdelü, bis später!',
+			after: ''
 		},
-		steps: {
-			title: 'So läuft es ab',
-			items: [
-				{
-					lead: 'Veranstaltung anlegen.',
-					text: 'Titel, Ort, Zeitraum und Anmeldeschluss. Eigene Fragen wie Essenswünsche oder Übernachtung kannst du ergänzen.'
-				},
-				{
-					lead: 'Link verschicken.',
-					text: 'Per Mail, Messenger oder QR-Code. Zum Anmelden braucht niemand ein Konto, Name und E-Mail reichen.'
-				},
-				{
-					lead: 'Anmeldungen sammeln.',
-					text: 'Für Hin- und Rückfahrt gibt jede Person an, ob sie mit dem Auto fährt, eine Mitfahrt sucht oder flexibel ist. Dazu Ort und ungefähre Uhrzeit.'
-				},
-				{
-					lead: 'Mitfahrten finden.',
-					text: 'Die Mitfahr-Übersicht zeigt passende Personen mit Kontaktweg, sortiert nach Umweg und Uhrzeit. Ihr sprecht euch direkt ab und tragt ein, wer bei wem mitfährt.'
-				}
-			]
-		},
+		feedback:
+			'Ob die Idee aufgeht, zeigt sich erst im Einsatz. Wenn du toodle für eine Veranstaltung nutzt, freue ich mich über Rückmeldung, was funktioniert hat und was nicht.',
 		features: {
 			title: 'Funktionen',
 			groups: [
@@ -112,23 +145,6 @@ const de: Landing = {
 				'Dein Konto samt Anmeldungen kannst du jederzeit selbst löschen.'
 			]
 		},
-		article: {
-			before: 'Warum es toodle gibt, steht im Blog: ',
-			link: 'Tüdelü, bis später!',
-			after: ''
-		}
-	},
-	about: {
-		title: 'Über toodle',
-		intro:
-			'toodle probiert eine Idee aus: Mitfahrgelegenheiten entstehen bei der Anmeldung zur Veranstaltung, nicht in einer eigenen App. Wer sich sowieso anmeldet, sagt dabei auch, von wo die Anreise losgeht.',
-		article: {
-			before: 'Wie es dazu kam, steht ausführlich im Blog: ',
-			link: 'Tüdelü, bis später!',
-			after: ''
-		},
-		feedback:
-			'Ob die Idee aufgeht, zeigt sich erst im Einsatz. Wenn du toodle für eine Veranstaltung nutzt, freue ich mich über Rückmeldung, was funktioniert hat und was nicht.',
 		costs: {
 			title: 'Kosten',
 			before:

@@ -10,11 +10,10 @@ import {
 	canLink,
 	canUnlink,
 	isDriver,
-	isSeeker,
 	linkVisible,
 	restrictView
 } from '#lib/server/ride-matching.js';
-import { publicView } from '#lib/server/ride-view.js';
+import { buildRidesPage } from '#lib/server/rides-page.js';
 import { getLink, linkRide, loadRideData, unlinkRide } from '#lib/server/rides.js';
 import { notifyRideLink } from '#lib/server/notifications.js';
 import { rideTravelTime } from '#lib/server/routing.js';
@@ -62,49 +61,21 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const event = { id: e.id, slug: e.slug, title: e.title, timezone: e.timezone };
 	if (!me && !isOrganizer) return { allowed: false as const, event };
 
-	const directions = directionsOf(e.id);
-	const requested = url.searchParams.get('dir') as TravelDirection;
-	const direction = directions.includes(requested) ? requested : (directions[0] ?? 'to');
-	const visibility = isOrganizer ? ('public' as const) : e.rideVisibility;
-	const view = await viewFor({ e, isOrganizer, data, me }, direction);
-	const counts = Object.fromEntries(
-		directions.map((d) => [
-			d,
-			{
-				drivers: data.participants.filter((p) => isDriver(p.legs[d])).length,
-				seekers: data.participants.filter((p) => isSeeker(p.legs[d])).length
-			}
-		])
-	);
-
-	return {
-		allowed: true as const,
+	return buildRidesPage({
 		event,
-		directions,
-		direction,
-		counts,
+		eventPoint: e.lat !== null && e.lon !== null ? { lat: e.lat, lon: e.lon } : null,
+		rideVisibility: e.rideVisibility,
 		isOrganizer,
-		/** What this viewer gets (organizers: everything) and what the event is set to */
-		visibility,
-		eventVisibility: e.rideVisibility,
-		registered: !!me,
-		myRegistrationId: me?.registrationId ?? null,
-		view: view && { ...publicView(view), hidden: view.hidden },
-		// Unless rides are public, only the viewer's own links (who rides with whom stays private)
-		links: data.links
-			.filter(
-				(l) =>
-					l.direction === direction &&
-					(visibility === 'public' ||
-						l.driverRegistrationId === me?.registrationId ||
-						l.passengerRegistrationId === me?.registrationId)
-			)
-			.map(({ id, driverRegistrationId, passengerRegistrationId }) => ({
-				id,
-				driverRegistrationId,
-				passengerRegistrationId
-			}))
-	};
+		participants: data.participants,
+		links: data.links,
+		me,
+		directions: directionsOf(e.id),
+		requested: url.searchParams.get('dir'),
+		travel: await rideTravelTime(
+			data.participants,
+			e.lat !== null && e.lon !== null ? { lat: e.lat, lon: e.lon } : null
+		)
+	});
 };
 
 const dirParam = (v: FormDataEntryValue | null): TravelDirection | null =>

@@ -13,7 +13,6 @@
 
 {#if data.overview.length === 0}
 	<div class="card empty">
-		<Icon name="car" size={36} stroke={1.5} />
 		<p>{m.orga_rides_no_travel_field()}</p>
 	</div>
 {/if}
@@ -124,7 +123,7 @@
 	{/each}
 
 	<a class="btn-plain" href={resolve('/e/[slug]/rides', { slug: data.slug })}
-		><Icon name="eye" size={18} />{m.orga_rides_participant_view()}</a
+		>{m.orga_rides_participant_view()}</a
 	>
 </div>
 

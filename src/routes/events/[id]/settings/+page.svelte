@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
 	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
 	import PublishBlockers from '#lib/components/PublishBlockers.svelte';
@@ -58,7 +57,7 @@
 		<div class="card">
 			<div class="actions">
 				<form method="post" action="?/duplicate">
-					<button class="btn"><Icon name="copy" size={18} />{m.event_duplicate()}</button>
+					<button class="btn">{m.event_duplicate()}</button>
 				</form>
 				{#if ev.status === 'archived'}
 					<form method="post" action="?/unarchive" use:enhance>
@@ -84,9 +83,7 @@
 				</label>
 				{#if form?.error === 'confirm'}<p class="error small">{m.event_delete_mismatch()}</p>{/if}
 				<div class="actions">
-					<button class="btn btn-danger"
-						><Icon name="trash" size={18} />{m.event_delete_submit()}</button
-					>
+					<button class="btn btn-danger">{m.event_delete_submit()}</button>
 				</div>
 			</form>
 		</div>

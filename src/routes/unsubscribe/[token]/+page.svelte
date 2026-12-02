@@ -2,7 +2,6 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
-	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -19,7 +18,6 @@
 <svelte:head><title>{m.unsubscribe_title()} · {m.app_name()}</title></svelte:head>
 
 <section class="sheet">
-	<span class="sheet-icon"><Icon name="bell" size={26} /></span>
 	<h1>{m.unsubscribe_title()}</h1>
 	{#if form?.done}
 		<p class="callout" role="status">{m.unsubscribe_done({ kind: label })}</p>

@@ -20,9 +20,7 @@
 	<div class="page-head">
 		<h1>{m.dashboard_hello({ name: firstName })}</h1>
 		{#if data.events.current.length}
-			<a class="btn btn-primary" href={resolve('/events/new')}
-				><Icon name="plus" size={18} stroke={2.2} />{m.event_new()}</a
-			>
+			<a class="btn btn-primary" href={resolve('/events/new')}>{m.event_new()}</a>
 		{/if}
 	</div>
 
@@ -76,11 +74,10 @@
 		{:else}
 			<!-- nothing organized yet: one quiet invitation -->
 			<div class="card empty">
-				<Icon name="calendar" size={36} stroke={1.5} />
 				<p class="empty-title">{m.dashboard_empty_title()}</p>
 				<p>{m.dashboard_empty()}</p>
 				<a class={data.registered.length ? 'btn' : 'btn btn-primary'} href={resolve('/events/new')}
-					><Icon name="plus" size={18} stroke={2.2} />{m.event_new()}</a
+					>{m.event_new()}</a
 				>
 			</div>
 		{/if}

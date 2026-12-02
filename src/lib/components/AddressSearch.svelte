@@ -146,7 +146,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
-		box-shadow: var(--shadow-2);
+		box-shadow: var(--shadow-3);
 	}
 
 	.results button {

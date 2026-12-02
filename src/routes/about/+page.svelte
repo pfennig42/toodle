@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { landing } from '#lib/landing.js';
+	import Icon from '#lib/components/Icon.svelte';
 
 	/** Who builds toodle and why – the start page only describes what it does. */
 	const t = $derived(landing(getLocale()).about);
@@ -24,6 +25,42 @@
 			·
 			<a href="https://chaos.social/@pfennig" rel="me noopener">@pfennig@chaos.social</a>
 		</p>
+	</section>
+
+	<section>
+		<h2>{t.features.title}</h2>
+		<div class="groups">
+			{#each t.features.groups as group, i (i)}
+				<div class="card group">
+					<h3>{group.title}</h3>
+					<ul class="ticks">
+						{#each group.items as item, j (j)}
+							<li><Icon name="check" size={16} stroke={2.4} />{item}</li>
+						{/each}
+					</ul>
+				</div>
+			{/each}
+		</div>
+	</section>
+
+	<section>
+		<h2>{t.fit.title}</h2>
+		<p>{t.fit.text}</p>
+		<ul class="ticks">
+			{#each t.fit.items as item, i (i)}
+				<li><Icon name="check" size={16} stroke={2.4} />{item}</li>
+			{/each}
+		</ul>
+		<p class="after">{t.fit.after}</p>
+	</section>
+
+	<section>
+		<h2>{t.privacy.title}</h2>
+		<ul class="ticks">
+			{#each t.privacy.items as item, i (i)}
+				<li><Icon name="eye" size={16} />{item}</li>
+			{/each}
+		</ul>
 	</section>
 
 	<section>
@@ -79,6 +116,41 @@
 
 	section > :last-child {
 		margin-bottom: 0;
+	}
+
+	h3 {
+		margin: 0 0 var(--space-2);
+		font-size: var(--fs-body);
+	}
+
+	.groups {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.ticks {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		line-height: 1.5;
+	}
+
+	.ticks li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-2);
+	}
+
+	.ticks li > :global(svg) {
+		margin-top: 0.2rem;
+		color: var(--accent);
+	}
+
+	.after {
+		margin-top: var(--space-3);
+		color: var(--text-muted);
 	}
 
 	.faq {

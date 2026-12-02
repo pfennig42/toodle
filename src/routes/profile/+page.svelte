@@ -210,7 +210,7 @@
 				</form>
 			{:else if data.contacts.length < data.maxContacts}
 				<button type="button" class="btn-plain add" onclick={openContactForm}
-					><Icon name="plus" size={18} stroke={2.2} />{m.profile_contacts_add()}</button
+					>{m.profile_contacts_add()}</button
 				>
 			{/if}
 			{#if error('contact')}<p class="error">{error('contact')}</p>{/if}
@@ -292,7 +292,7 @@
 						(editing = {
 							label: data.places.length ? '' : m.place_default_home(),
 							value: null
-						})}><Icon name="plus" size={18} stroke={2.2} />{m.place_add()}</button
+						})}>{m.place_add()}</button
 				>
 			{/if}
 		</div>
@@ -448,7 +448,7 @@
 		<div class="card session">
 			<p class="small muted">{m.profile_session_hint({ email: data.profile.email })}</p>
 			<form method="post" action="/logout">
-				<button class="btn"><Icon name="logout" size={18} />{m.logout()}</button>
+				<button class="btn">{m.logout()}</button>
 			</form>
 		</div>
 	</section>

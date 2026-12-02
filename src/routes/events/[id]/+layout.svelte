@@ -58,8 +58,7 @@
 	<a
 		class="btn small"
 		href={resolve('/e/[slug]', { slug: data.event.slug })}
-		title={m.event_view_public()}
-		><Icon name="eye" size={18} /><span>{m.event_view_short()}</span></a
+		title={m.event_view_public()}><span>{m.event_view_short()}</span></a
 	>
 </div>
 

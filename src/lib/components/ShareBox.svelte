@@ -39,20 +39,14 @@
 			aria-label={m.event_public_link()}
 			onfocus={(e) => e.currentTarget.select()}
 		/>
-		<button type="button" class="btn small" onclick={copy}
-			><Icon name={copied ? 'check' : 'copy'} size={16} />{copied ? m.copied() : m.copy()}</button
-		>
+		<button type="button" class="btn small" onclick={copy}>{copied ? m.copied() : m.copy()}</button>
 	</div>
 	<div class="actions">
-		<button type="button" class="btn btn-primary" onclick={share}
-			><Icon name="share" size={18} />{m.share_invite()}</button
-		>
+		<button type="button" class="btn btn-primary" onclick={share}>{m.share_invite()}</button>
 		<button type="button" class="btn" aria-expanded={showQr} onclick={() => (showQr = !showQr)}
-			><Icon name="qr" size={18} />{m.event_qr()}</button
+			>{m.event_qr()}</button
 		>
-		<a class="btn-plain" href={resolve('/e/[slug]', { slug })}
-			><Icon name="eye" size={18} />{m.event_view_public()}</a
-		>
+		<a class="btn-plain" href={resolve('/e/[slug]', { slug })}>{m.event_view_public()}</a>
 	</div>
 	{#if showQr}
 		<div class="qr appear">
@@ -84,7 +78,7 @@
 		padding: 0;
 		border: 0;
 		background: none;
-		font-family: ui-monospace, monospace;
+		font-family: var(--font-mono);
 		font-size: var(--fs-caption);
 		box-shadow: none;
 	}

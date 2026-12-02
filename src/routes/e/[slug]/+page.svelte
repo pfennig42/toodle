@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SocialMeta from '#lib/components/SocialMeta.svelte';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -170,6 +171,12 @@
 	<title>{ev.title} · {m.app_name()}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
+<SocialMeta
+	title={ev.title}
+	description="{[formatRange(ev.startsAt, ev.endsAt, ev.timezone, getLocale(), ev), ev.locationName]
+		.filter(Boolean)
+		.join(' · ')}. {m.og_event_more()}"
+/>
 
 {#if data.isOrganizer}
 	<!-- your own event: straight to editing, without the detour over the start page -->
@@ -177,10 +184,10 @@
 		<span>{ev.state === 'draft' ? m.public_preview_banner() : m.public_organizer_banner()}</span>
 		<span class="banner-links">
 			<a class="btn small" href={resolve('/events/[id]/details', { id: ev.id })}
-				><Icon name="edit" size={16} />{m.public_edit_event()}</a
+				>{m.public_edit_event()}</a
 			>
 			<a class="btn small" href={resolve('/events/[id]', { id: ev.id })}
-				><Icon name="sliders" size={16} />{m.public_back_to_manage()}</a
+				>{m.public_back_to_manage()}</a
 			>
 		</span>
 	</div>
@@ -310,7 +317,7 @@
 			<div class="actions-row">
 				{#if !waiting}
 					<a class="btn btn-primary" href={resolve('/e/[slug]/rides', { slug: ev.slug })}
-						><Icon name="car" size={20} />{m.rides_open()}<Icon name="arrow-right" size={18} /></a
+						>{m.rides_open()}</a
 					>
 				{/if}
 				{#if canEditTravel}
@@ -380,6 +387,20 @@
 			{#if !myReply}
 				<h2>{data.full ? m.waitlist_title() : m.public_join_title()}</h2>
 				<p class="muted">{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
+				{#if data.drivers}
+					<!-- the reason to register here and not in a group chat: rides are already waiting -->
+					<p class="seats appear">
+						<span class="seats-icon"><Icon name="car" size={22} /></span>
+						<span>
+							<strong
+								>{data.drivers === 1
+									? m.public_seats_one()
+									: m.public_seats({ count: data.drivers })}</strong
+							>
+							{m.public_seats_hint()}
+						</span>
+					</p>
+				{/if}
 			{/if}
 			<!-- Answer per day right here, like in a date poll; the fitting form follows. A plain GET
 			     form: works without JavaScript too. -->
@@ -638,5 +659,27 @@
 
 	.days-line {
 		font-weight: 600;
+	}
+	.seats {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin: 0;
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		background: var(--accent-soft);
+		font-size: var(--fs-callout);
+		line-height: 1.45;
+	}
+
+	.seats-icon {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: var(--surface);
+		color: var(--accent);
 	}
 </style>

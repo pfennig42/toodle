@@ -242,9 +242,7 @@
 		type="button"
 		class="btn small"
 		onclick={() => (view = view === 'edit' ? 'preview' : 'edit')}
-		><Icon name={view === 'edit' ? 'eye' : 'edit'} size={16} />{view === 'edit'
-			? m.builder_view_preview()
-			: m.builder_view_edit()}</button
+		>{view === 'edit' ? m.builder_view_preview() : m.builder_view_edit()}</button
 	>
 </div>
 
@@ -453,8 +451,7 @@
 										type="button"
 										class="btn-plain"
 										id="add-help-{q.key}"
-										onclick={() => addHelp(q)}
-										><Icon name="plus" size={16} stroke={2.2} />{m.builder_add_help()}</button
+										onclick={() => addHelp(q)}>{m.builder_add_help()}</button
 									>
 								{/if}
 								{#if q.links.length < MAX_LINKS}
@@ -462,8 +459,7 @@
 										type="button"
 										class="btn-plain"
 										id="add-link-{q.key}"
-										onclick={() => addLink(q)}
-										><Icon name="plus" size={16} stroke={2.2} />{m.builder_add_link()}</button
+										onclick={() => addLink(q)}>{m.builder_add_link()}</button
 									>
 								{/if}
 							</div>
@@ -509,7 +505,7 @@
 
 	{#if questions.length + 1 < MAX_FIELDS}
 		<details class="add plain" bind:open={adding}>
-			<summary><Icon name="plus" size={18} stroke={2.2} />{m.builder_add()}</summary>
+			<summary>{m.builder_add()}</summary>
 			<p class="add-title">{m.builder_add_title()}</p>
 			<ul class="types">
 				{#each QUESTION_TYPES as type (type)}
@@ -531,9 +527,7 @@
 {#if finishLabel}
 	<!-- creating an event: just one clear way forward -->
 	<div class="finish">
-		<button class="btn btn-primary btn-go" disabled={saving} onclick={check}
-			>{finishLabel}<Icon name="arrow-right" size={18} /></button
-		>
+		<button class="btn btn-primary btn-go" disabled={saving} onclick={check}>{finishLabel}</button>
 	</div>
 {:else}
 	<div class="save-bar" class:dirty>
@@ -608,7 +602,7 @@
 		border: 0;
 		border-radius: var(--radius);
 		background: var(--surface);
-		box-shadow: var(--shadow-2);
+		box-shadow: var(--shadow-3);
 	}
 
 	.item-title {

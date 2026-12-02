@@ -23,9 +23,8 @@
 
 <div class="stack-lg">
 	{#if data.published}
-		<!-- just published: celebrate, then the one thing to do next -->
+		<!-- just published: say so, then the one thing to do next -->
 		<section class="hero stack" aria-labelledby="hero-title">
-			<span class="hero-mark" aria-hidden="true"><Icon name="check" size={34} stroke={2.6} /></span>
 			<h2 id="hero-title">{m.overview_published_title()}</h2>
 			<p>{m.overview_published_text()}</p>
 			{@render share()}
@@ -134,28 +133,6 @@
 
 	.hero h2 {
 		font-size: var(--fs-title);
-	}
-
-	.hero-mark {
-		display: grid;
-		place-items: center;
-		width: 3.5rem;
-		height: 3.5rem;
-		border-radius: 50%;
-		background: var(--accent);
-		color: var(--accent-text);
-		animation: celebrate 0.6s var(--ease) both;
-	}
-
-	@keyframes celebrate {
-		0% {
-			transform: scale(0.3) rotate(-30deg);
-			opacity: 0;
-		}
-		60% {
-			transform: scale(1.12) rotate(6deg);
-			opacity: 1;
-		}
 	}
 
 	.facts {

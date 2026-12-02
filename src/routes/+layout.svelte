@@ -108,6 +108,7 @@
 			<a href={resolve('/imprint')}>{m.footer_imprint()}</a>
 			<a href="https://pfennig.tech" rel="noopener">{m.footer_by()}</a>
 		</p>
+		<p class="version">toodle {__TOODLE_VERSION__}</p>
 	</footer>
 </div>
 
@@ -263,6 +264,12 @@
 	.links a:hover {
 		color: var(--text);
 		text-decoration: underline;
+	}
+
+	.version {
+		color: var(--text-muted);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
 	}
 
 	.bottom-nav {
