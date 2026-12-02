@@ -100,7 +100,7 @@
 		{#if answer === 'maybe'}
 			<div class="field">
 				<label for="reply-email"
-					>{m.field_email()} <span class="muted">({m.optional()})</span></label
+					>{m.field_email()} <span class="optional">({m.optional()})</span></label
 				>
 				<input
 					id="reply-email"
@@ -112,7 +112,7 @@
 					aria-invalid={guest.errors.email ? 'true' : undefined}
 					aria-describedby="reply-email-hint"
 				/>
-				<span id="reply-email-hint" class="small muted">{m.reply_email_hint()}</span>
+				<span id="reply-email-hint" class="hint-text">{m.reply_email_hint()}</span>
 				{#if guest.errors.email}
 					<span class="error small">{m.guest_error_email()}</span>
 				{/if}
@@ -123,7 +123,7 @@
 	<label class="field">
 		<span
 			>{answer === 'no' ? m.reply_no_comment() : m.registration_comment()}
-			<span class="muted">({m.optional()})</span></span
+			<span class="optional">({m.optional()})</span></span
 		>
 		<textarea name="comment" rows="2" maxlength="2000" bind:value={commentText}></textarea>
 	</label>
@@ -135,14 +135,13 @@
 			{answer === 'maybe' ? m.reply_maybe_submit() : m.reply_no_submit()}
 		</button>
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, without the choice -->
-		<a class="btn" href={cancelHref}>{m.cancel()}</a>
+		<a class="btn-plain" href={cancelHref}>{m.cancel()}</a>
 	</div>
 </form>
 
 <style>
 	h2 {
 		margin: 0;
-		font-size: 1.4rem;
 	}
 
 	p {

@@ -80,13 +80,13 @@
 
 	h1 {
 		margin: 0 0 var(--space-4);
-		font-size: clamp(1.7rem, 5vw, 2.2rem);
+		font-size: var(--fs-display);
 		line-height: 1.2;
 	}
 
 	h2 {
 		margin: 0 0 var(--space-3);
-		font-size: 1.25rem;
+		font-size: var(--fs-headline);
 	}
 
 	h3 {
@@ -104,7 +104,7 @@
 	}
 
 	.lead {
-		font-size: 1.05rem;
+		font-size: var(--fs-subhead);
 	}
 
 	.cta {

@@ -64,7 +64,7 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 	await press(page.getByRole('button', { name: 'OK', exact: true }));
 
 	// add a choice question
-	await page.getByText('+ Frage hinzufügen').click();
+	await page.locator('summary', { hasText: 'Frage hinzufügen' }).click();
 	await expect(page.getByText('Was möchtest du von deinen Gästen wissen?')).toBeVisible();
 	await expect(page.getByRole('button', { name: /Reise & Mitfahrt/ })).toHaveCount(0);
 	await page.getByRole('button', { name: /Eine Antwort auswählen/ }).click();
@@ -82,25 +82,25 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 	await expect(page.getByLabel('Deine Frage')).toHaveCount(0);
 
 	// a yes/no question with a link, e.g. to the privacy policy
-	await page.getByText('+ Frage hinzufügen').click();
+	await page.locator('summary', { hasText: 'Frage hinzufügen' }).click();
 	await page.getByRole('button', { name: /Ja oder Nein/ }).click();
 	await page.getByLabel('Deine Frage').fill('Ich habe die Datenschutzerklärung gelesen');
 	// explanation and links can be added – and removed again
-	await page.getByRole('button', { name: '+ Erklärung' }).click();
+	await page.getByRole('button', { name: 'Erklärung', exact: true }).click();
 	await page.getByLabel('Erklärung für deine Gäste').fill('wird gleich wieder entfernt');
 	await page.getByRole('button', { name: 'Erklärung entfernen' }).click();
 	await expect(page.getByLabel('Erklärung für deine Gäste')).toHaveCount(0);
-	await expect(page.getByRole('button', { name: '+ Erklärung' })).toBeFocused();
-	await page.getByRole('button', { name: '+ Link' }).click();
+	await expect(page.getByRole('button', { name: 'Erklärung', exact: true })).toBeFocused();
+	await page.getByRole('button', { name: 'Link', exact: true }).click();
 	await expect(page.getByLabel('Link-Adresse')).toBeFocused();
 	await page.getByLabel('Link-Adresse').fill('kein link');
 	await page.getByRole('button', { name: 'Fertig', exact: true }).click();
 	await expect(page.getByText('Das ist keine gültige Webadresse.')).toBeVisible();
 	await page.getByLabel('Link-Adresse').fill('example.org/datenschutz');
 	await page.getByLabel('Linktext').fill('Datenschutzerklärung');
-	await page.getByRole('button', { name: '+ Link' }).click();
+	await page.getByRole('button', { name: 'Link', exact: true }).click();
 	await page.getByLabel('Link-Adresse').nth(1).fill('example.org/agb');
-	await page.getByRole('button', { name: '+ Link' }).click();
+	await page.getByRole('button', { name: 'Link', exact: true }).click();
 	await page.getByLabel('Link-Adresse').nth(2).fill('example.org/weg');
 	await page.getByRole('button', { name: 'Link entfernen' }).nth(2).click();
 	await expect(page.getByLabel('Link-Adresse')).toHaveCount(2);
@@ -147,7 +147,7 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 	await expect(page.getByRole('button', { name: 'Endgültig löschen' })).toHaveCount(0);
 	await expect(page.getByText('Anmeldung offen').first()).toBeVisible();
 	// start with time, end without → "…, 18:00 – So., 18. Juli"
-	const when = page.locator('p', { hasText: '18:00 –' });
+	const when = page.locator('.facts li', { hasText: '18:00 –' });
 	await expect(when).toBeVisible();
 	await expect(when).not.toHaveText(/–.*\d{2}:\d{2}/);
 	await shot('04-overview-published');
@@ -178,7 +178,7 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 	await expect(travelSwitch).toBeChecked();
 
 	// An empty question is caught before saving and opened for editing
-	await page.getByText('+ Frage hinzufügen').click();
+	await page.locator('summary', { hasText: 'Frage hinzufügen' }).click();
 	await page.getByRole('button', { name: /Kurze Antwort/ }).click();
 	await press(page.getByRole('button', { name: 'Speichern' }));
 	await expect(page.getByRole('alert')).toHaveText('Hier fehlt noch die Frage.');
@@ -286,7 +286,7 @@ test('drafts and other people’s events are not accessible', async ({ page, con
 	await ready(page);
 
 	// back to step 1 edits the same event
-	await page.getByRole('link', { name: '← Zurück zu den Eckdaten' }).click();
+	await page.getByRole('link', { name: 'Zurück zu den Eckdaten' }).click();
 	await ready(page);
 	await expect(page.getByLabel('Titel', { exact: true })).toHaveValue('Geheimer Entwurf');
 	await page.getByLabel('Titel', { exact: true }).fill('Geheimer Entwurf 2');

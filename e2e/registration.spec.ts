@@ -79,7 +79,7 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	await leg(page, 'Anreise')
 		.getByRole('radio', { name: /Suche Mitfahrt/ })
 		.click();
-	await expect(leg(page, 'Anreise').getByText('📍 Zuhause')).toBeVisible();
+	await expect(leg(page, 'Anreise').getByText('Zuhause', { exact: true })).toBeVisible();
 	// the event's first day as text – a date field only on request; times wait behind "+ Uhrzeit"
 	await expect(leg(page, 'Anreise').getByRole('button', { name: 'Tag ändern' })).toBeVisible();
 	await expect(leg(page, 'Anreise').locator('input[type="date"]')).toHaveCount(0);
@@ -103,7 +103,7 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 		.click();
 
 	// The return trip took over the arrival – just one line …
-	await expect(page.getByText(/↩ Rückfahrt genauso/)).toBeVisible();
+	await expect(page.getByText(/Rückfahrt genauso/)).toBeVisible();
 	await expect(leg(page, 'Abreise')).toHaveCount(0);
 	await page.getByRole('button', { name: 'anders zurück?' }).click();
 	await expect(leg(page, 'Abreise').getByRole('radio', { name: /Suche Mitfahrt/ })).toBeChecked();
@@ -127,7 +127,7 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
 	// Summary
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	const summary = page.locator('#registration');
 	await expect(summary.getByText(/Abholung:/)).toContainText('Waldheim Bahnhof ~16:40');
 	await expect(summary.getByText(/Abholung:/)).toContainText('oder');
@@ -156,13 +156,13 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 
 	// Dashboard lists the registration
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Du bist dabei' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Demnächst' })).toBeVisible();
 	await page.getByRole('link', { name: /Pfingstlager/ }).click();
 
 	// Withdraw
 	// Withdraw: „Ändern“, all days ✗
 	await declineViaChange(page);
-	await expect(page.getByText('✗ Du hast abgesagt')).toBeVisible();
+	await expect(page.getByText('Du hast abgesagt')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Ändern', exact: true })).toBeVisible();
 });
 
@@ -183,7 +183,7 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 	await firstPage.goto(`/e/${fullSlug}?answer=yes`);
 	await ready(firstPage);
 	await firstPage.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(firstPage.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(firstPage.getByText('Du bist dabei!')).toBeVisible();
 
 	// full: the second person goes onto the waiting list …
 	const second = await loginAs(context, 'Zweite Person');
@@ -205,7 +205,7 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 		.toContain('Du bist dabei: Kleines Treffen');
 	await page.reload();
 	await ready(page);
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	await first.close();
 
 	// After the deadline: answers locked, travel still editable
@@ -217,10 +217,10 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 		.getByRole('radio', { name: /Komme selbst hin/ })
 		.click();
 	// the return trip follows ("same way back")
-	await expect(page.getByText(/↩ Rückfahrt genauso/)).toBeVisible();
+	await expect(page.getByText(/Rückfahrt genauso/)).toBeVisible();
 	await page.getByRole('radio', { name: 'Alles' }).check();
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 
 	passDeadline(slug);
 	await page.reload();

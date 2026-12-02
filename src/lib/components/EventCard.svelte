@@ -4,14 +4,18 @@
 	import { formatRange } from '#lib/datetime.js';
 	import type { RegistrationState } from '#lib/event-status.js';
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from './Icon.svelte';
 	import StateBadge from './StateBadge.svelte';
 
 	let {
 		event,
-		href
+		href,
+		joined = false
 	}: {
 		/** Defaults to the management page */
 		href?: string;
+		/** your own event, and you're coming too */
+		joined?: boolean;
 		event: {
 			id: string;
 			title: string;
@@ -46,54 +50,64 @@
 
 <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href is resolved by the caller -->
 <a class="event-card" href={href ?? resolve('/events/[id]', { id: event.id })}>
-	<span class="sheet" aria-hidden="true">
+	<span class="date-sheet" aria-hidden="true">
 		<span class="month">{month}</span>
 		<span class="day">{day}</span>
 	</span>
 	<span class="text">
-		<span class="top">
-			<strong>{event.title}</strong>
-			{#if !href}<StateBadge state={event.state} />{/if}
-		</span>
-		<span class="muted small"
+		<strong class="title">{event.title}</strong>
+		<span class="meta"
 			>{formatRange(event.startsAt, event.endsAt, event.timezone, getLocale(), event)}</span
 		>
-		{#if where}<span class="muted small">{where}</span>{/if}
-		{#if event.waiting}<span class="small waiting">⏳ {m.waitlist_title()}</span>{/if}
-		{#if event.maybe}<span class="small waiting">? {m.reply_you_maybe()}</span>{/if}
+		{#if where}<span class="meta">{where}</span>{/if}
+		{#if !href || joined || event.waiting || event.maybe}
+			<span class="badges">
+				{#if !href}<StateBadge state={event.state} />{/if}
+				{#if joined}<span class="badge"
+						><Icon name="check" size={13} stroke={2.6} />{m.dashboard_joined()}</span
+					>{/if}
+				{#if event.waiting}<span class="badge badge-highlight"
+						><Icon name="hourglass" size={13} stroke={2.2} />{m.waitlist_title()}</span
+					>{/if}
+				{#if event.maybe}<span class="badge badge-highlight"
+						><Icon name="question" size={13} stroke={2.6} />{m.reply_you_maybe()}</span
+					>{/if}
+			</span>
+		{/if}
 	</span>
+	<span class="chevron"><Icon name="chevron-right" size={18} /></span>
 </a>
 
 <style>
-	.waiting {
-		color: var(--coral);
-		font-weight: 600;
-	}
-
 	.event-card {
 		display: grid;
-		grid-template-columns: 3.25rem 1fr;
+		grid-template-columns: 3.25rem minmax(0, 1fr) auto;
 		gap: var(--space-4);
-		align-items: start;
+		align-items: center;
 		padding: var(--space-4);
-		border-radius: var(--radius);
+		border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+		border-radius: var(--radius-lg);
 		background: var(--surface);
-		box-shadow: 0 2px 10px rgb(0 0 0 / 0.05);
+		box-shadow: var(--shadow-1);
 		color: var(--text);
 		text-decoration: none;
-		transition: box-shadow 0.15s;
+		transition:
+			box-shadow var(--dur) var(--ease),
+			transform var(--dur) var(--ease);
 	}
 
 	.event-card:hover {
-		box-shadow: 0 4px 18px rgb(0 0 0 / 0.1);
+		box-shadow: var(--shadow-2);
+		transform: translateY(-1px);
 	}
 
-	.sheet {
+	.date-sheet {
+		align-self: start;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		overflow: hidden;
-		border-radius: calc(var(--radius) - 2px);
+		border-radius: var(--radius-sm);
 		background: var(--surface-2);
 		line-height: 1.1;
 	}
@@ -102,8 +116,8 @@
 		width: 100%;
 		padding: 0.15rem 0;
 		background: var(--accent);
-		color: var(--surface);
-		font-size: 0.7rem;
+		color: var(--accent-text);
+		font-size: var(--fs-caption);
 		font-weight: 700;
 		text-align: center;
 		text-transform: uppercase;
@@ -112,21 +126,36 @@
 
 	.day {
 		padding: 0.3rem 0 0.35rem;
-		font-size: 1.35rem;
+		font-size: var(--fs-headline);
 		font-weight: 700;
 	}
 
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-1);
+		gap: 0.15rem;
 		min-width: 0;
 	}
 
-	.top {
+	.title {
+		font-size: var(--fs-subhead);
+		overflow-wrap: anywhere;
+	}
+
+	.meta {
+		color: var(--text-muted);
+		font-size: var(--fs-callout);
+	}
+
+	.badges {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: var(--space-3);
+		flex-wrap: wrap;
+		gap: var(--space-1);
+		margin-top: var(--space-1);
+	}
+
+	.chevron {
+		color: var(--text-muted);
+		opacity: 0.6;
 	}
 </style>

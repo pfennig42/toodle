@@ -5,6 +5,9 @@
 	import { carStatusLabel } from '#lib/travel-summary.js';
 	import ContactButtons from '#lib/components/ContactButtons.svelte';
 	import LegLine from '#lib/components/LegLine.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { toast } from '#lib/toast.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -20,6 +23,20 @@
 			match.detourMin <= 1 ? m.rides_on_the_way() : m.rides_detour({ min: match.detourMin });
 		return match.via ? `${base} · ${m.rides_via({ place: match.via })}` : base;
 	}
+
+	/** After „Ich fahre bei … mit“ / „Ich nehme … mit“: say that the other one hears about it. */
+	const linked = (name: string) => () => {
+		return async ({
+			result,
+			update
+		}: {
+			result: { type: string };
+			update: () => Promise<void>;
+		}) => {
+			await update();
+			if (result.type === 'success') toast.show(m.rides_linked({ name }));
+		};
+	};
 
 	function timeText(match: { timeGapMin: number | null } | null) {
 		if (!match || match.timeGapMin === null) return null;
@@ -49,20 +66,21 @@
 	<title>{m.rides_title()} · {ev.title} · {m.app_name()}</title>
 </svelte:head>
 
-<p class="back">
-	<a href={resolve('/e/[slug]', { slug: ev.slug })}>← {ev.title}</a>
-</p>
+<a class="back btn-plain" href={resolve('/e/[slug]', { slug: ev.slug })}
+	><Icon name="chevron-left" size={18} />{ev.title}</a
+>
 <h1>{m.rides_title()}</h1>
 
 {#if !data.allowed}
-	<section class="card stack">
+	<section class="card empty">
+		<Icon name="car" size={36} stroke={1.5} />
 		<p>{m.rides_not_registered()}</p>
-		<a class="btn btn-primary align-start" href={resolve('/e/[slug]', { slug: ev.slug })}
+		<a class="btn btn-primary" href={resolve('/e/[slug]', { slug: ev.slug })}
 			>{m.rides_go_register()}</a
 		>
 	</section>
 {:else if !v}
-	<p class="card muted">{m.rides_no_location()}</p>
+	<p class="card empty">{m.rides_no_location()}</p>
 {:else}
 	{#if data.directions.length > 1}
 		<nav class="segmented dir-switch" aria-label={m.rides_direction()}>
@@ -88,19 +106,24 @@
 	{/if}
 
 	{#if data.isOrganizer && data.eventVisibility !== 'public'}
-		<p class="card note small">
+		<p class="notice callout-neutral note">
 			{data.eventVisibility === 'matched'
 				? m.rides_orga_note_matched()
 				: m.rides_orga_note_internal()}
 		</p>
 	{:else if data.visibility === 'matched'}
-		<p class="card note small">{m.rides_matched_note()}</p>
+		<p class="notice callout-neutral note">{m.rides_matched_note()}</p>
 	{/if}
 
 	<!-- My own trip -->
 	{#if data.registered}
-		<section class="card stack mine">
-			<h2>{m.rides_you()}</h2>
+		<section class="card mine">
+			<div class="mine-head">
+				<h2>{m.rides_you()}</h2>
+				<a class="btn-plain small" href="{resolve('/e/[slug]', { slug: ev.slug })}#registration"
+					><Icon name="edit" size={16} />{m.rides_change_my_trip()}</a
+				>
+			</div>
 			{#if v.myLeg}
 				<p><LegLine leg={v.myLeg} direction={dir} timezone={ev.timezone} /></p>
 			{:else}
@@ -127,36 +150,41 @@
 						l.driverRegistrationId === v.myDriver?.registrationId &&
 						l.passengerRegistrationId === myId
 				)}
-				<div class="highlight stack-sm">
-					<p><strong>{m.rides_you_ride_with({ name: v.myDriver.name })}</strong></p>
+				<div class="together appear">
+					<div class="together-head">
+						<Avatar name={v.myDriver.name} size={40} />
+						<p class="together-title">{m.rides_you_ride_with({ name: v.myDriver.name })}</p>
+					</div>
 					{#if v.myDriver.contacts.length}<p class="small">{m.rides_contact_hint()}</p>{/if}
 					<ContactButtons contacts={v.myDriver.contacts} />
 					{#if link}
 						<!-- quiet: undoing the ride must not look like the contact buttons -->
 						<form method="post" action="?/unlink" use:enhance>
 							<input type="hidden" name="link" value={link.id} />
-							<button class="unlink small">{m.rides_unlink_passenger()}</button>
+							<button class="btn-plain unlink">{m.rides_unlink_passenger()}</button>
 						</form>
 					{/if}
 				</div>
 			{/if}
 
 			{#if v.myPassengers.length}
-				<div class="highlight stack-sm">
-					<p><strong>{m.rides_your_passengers()}</strong></p>
-					<ul class="plain">
+				<div class="together appear">
+					<p class="together-title">{m.rides_your_passengers()}</p>
+					<ul class="plain passengers">
 						{#each v.myPassengers as p (p.registrationId)}
 							{@const link = data.links.find(
 								(l) =>
 									l.passengerRegistrationId === p.registrationId && l.driverRegistrationId === myId
 							)}
-							<li class="stack-sm">
-								<span>{p.name}</span>
+							<li>
+								<span class="person"
+									><Avatar name={p.name} size={32} /><strong>{p.name}</strong></span
+								>
 								<ContactButtons contacts={p.contacts} />
 								{#if link}
 									<form method="post" action="?/unlink" use:enhance>
 										<input type="hidden" name="link" value={link.id} />
-										<button class="unlink small">{m.rides_unlink_driver()}</button>
+										<button class="btn-plain unlink">{m.rides_unlink_driver()}</button>
 									</form>
 								{/if}
 							</li>
@@ -164,50 +192,74 @@
 					</ul>
 				</div>
 			{/if}
-
-			<a class="small" href="{resolve('/e/[slug]', { slug: ev.slug })}#registration"
-				>{m.rides_change_my_trip()}</a
-			>
 		</section>
 	{/if}
 
+	{#snippet matchBadge(
+		match: { detourMin: number; via: string | null } | null,
+		km: number | null = null
+	)}
+		{#if match}<span class="badge" class:badge-accent={match.detourMin <= 20}
+				>{detourText(match)}</span
+			>{:else if km !== null}<span class="badge">{m.rides_km_away({ km })}</span>{/if}
+	{/snippet}
+
+	{#snippet timeLine(time: { text: string; ok: boolean } | null)}
+		{#if time}<span class="fact" class:warn={!time.ok}
+				><Icon name="clock" size={15} />{time.text}</span
+			>{/if}
+	{/snippet}
+
 	<!-- Seekers on my route (drivers) -->
 	{#snippet seekerList(title: string, hint: string | null)}
-		<section class="stack">
+		<section class="list-section">
 			<h2>{title}</h2>
-			{#if hint}<p class="muted small">{hint}</p>{/if}
+			{#if hint}<p class="section-desc">{hint}</p>{/if}
 			{#if v && v.seekers.length}
 				<ul class="cards">
 					{#each v.seekers as s (s.registrationId)}
 						{@const time = timeText(s.match)}
 						<li class="card ride" class:taken={!!s.driver}>
 							<div class="head">
-								<strong>{s.name}</strong>
-								{#if s.match}<span class="badge" class:good={s.match.detourMin <= 20}
-										>{detourText(s.match)}</span
-									>{:else if s.distanceKm !== null}<span class="badge"
-										>{m.rides_km_away({ km: s.distanceKm })}</span
-									>{/if}
+								<Avatar name={s.name} />
+								<span class="who">
+									<strong>{s.name}</strong>
+									<span class="small"
+										><LegLine leg={s.leg} direction={dir} timezone={ev.timezone} /></span
+									>
+								</span>
+								{@render matchBadge(s.match, s.distanceKm)}
 							</div>
-							<p class="small"><LegLine leg={s.leg} direction={dir} timezone={ev.timezone} /></p>
-							{#if time}<p class="small" class:warn={!time.ok}>{time.text}</p>{/if}
-							{#if s.driver}
-								<p class="small muted">✓ {m.rides_rides_with({ name: s.driver.name })}</p>
-							{/if}
-							<ContactButtons contacts={s.contacts} />
-							{#if (v.role === 'driver' || v.role === 'flexible') && !s.driver}
-								<form method="post" action="?/link" use:enhance>
-									<input type="hidden" name="direction" value={dir} />
-									<input type="hidden" name="driver" value={myId} />
-									<input type="hidden" name="passenger" value={s.registrationId} />
-									<button class="btn small btn-primary">{m.rides_i_take({ name: s.name })}</button>
-								</form>
-							{/if}
+							<div class="facts">
+								{@render timeLine(time)}
+								{#if s.driver}
+									<span class="fact"
+										><Icon name="check" size={15} />{m.rides_rides_with({
+											name: s.driver.name
+										})}</span
+									>
+								{/if}
+							</div>
+							<div class="foot">
+								<ContactButtons contacts={s.contacts} />
+								{#if (v.role === 'driver' || v.role === 'flexible') && !s.driver}
+									<form method="post" action="?/link" use:enhance={linked(s.name)}>
+										<input type="hidden" name="direction" value={dir} />
+										<input type="hidden" name="driver" value={myId} />
+										<input type="hidden" name="passenger" value={s.registrationId} />
+										<button class="btn small take"
+											><Icon name="plus" size={16} stroke={2.2} />{m.rides_i_take({
+												name: s.name
+											})}</button
+										>
+									</form>
+								{/if}
+							</div>
 						</li>
 					{/each}
 				</ul>
 			{:else}
-				<p class="muted">
+				<p class="card empty small">
 					{data.visibility === 'matched' ? m.rides_no_matching_seekers() : m.rides_no_seekers()}
 				</p>
 			{/if}
@@ -215,7 +267,7 @@
 	{/snippet}
 
 	{#snippet driverList()}
-		<section class="stack">
+		<section class="list-section">
 			<h2>{m.rides_drivers()}</h2>
 			{#if v && v.drivers.length}
 				<ul class="cards">
@@ -224,40 +276,51 @@
 						{@const offering = d.leg.carStatus === 'offering'}
 						<li class="card ride" class:inactive={!offering}>
 							<div class="head">
-								<strong>{d.name}</strong>
-								{#if d.match}<span class="badge" class:good={d.match.detourMin <= 20}
-										>{detourText(d.match)}</span
-									>{/if}
-							</div>
-							<p class="small"><LegLine leg={d.leg} direction={dir} timezone={ev.timezone} /></p>
-							{#if time}<p class="small" class:warn={!time.ok}>{time.text}</p>{/if}
-							<p class="small">
-								<span class="status status-{d.leg.carStatus}"
-									>{carStatusLabel(d.leg.carStatus ?? 'offering')}</span
-								>
-								{#if d.leg.carNote}<span class="muted"> – {d.leg.carNote}</span>{/if}
-							</p>
-							{#if d.passengers.length}
-								<p class="small muted">
-									{m.rides_takes({ names: d.passengers.map((p) => p.name).join(', ') })}
-								</p>
-							{/if}
-							<ContactButtons contacts={d.contacts} />
-							{#if v.role !== 'driver' && data.registered && offering && !v.myDriver}
-								<form method="post" action="?/link" use:enhance>
-									<input type="hidden" name="direction" value={dir} />
-									<input type="hidden" name="driver" value={d.registrationId} />
-									<input type="hidden" name="passenger" value={myId} />
-									<button class="btn small btn-primary"
-										>{m.rides_i_ride_with({ name: d.name })}</button
+								<Avatar name={d.name} />
+								<span class="who">
+									<strong>{d.name}</strong>
+									<span class="small"
+										><LegLine leg={d.leg} direction={dir} timezone={ev.timezone} /></span
 									>
-								</form>
-							{/if}
+								</span>
+								{@render matchBadge(d.match)}
+							</div>
+							<div class="facts">
+								<span class="fact seat" class:free={offering}
+									><Icon name="car" size={15} />{carStatusLabel(
+										d.leg.carStatus ?? 'offering'
+									)}</span
+								>
+								{@render timeLine(time)}
+								{#if d.passengers.length}
+									<span class="fact"
+										><Icon name="users" size={15} />{m.rides_takes({
+											names: d.passengers.map((p) => p.name).join(', ')
+										})}</span
+									>
+								{/if}
+							</div>
+							{#if d.leg.carNote}<p class="note-text">„{d.leg.carNote}“</p>{/if}
+							<div class="foot">
+								<ContactButtons contacts={d.contacts} />
+								{#if v.role !== 'driver' && data.registered && offering && !v.myDriver}
+									<form method="post" action="?/link" use:enhance={linked(d.name)}>
+										<input type="hidden" name="direction" value={dir} />
+										<input type="hidden" name="driver" value={d.registrationId} />
+										<input type="hidden" name="passenger" value={myId} />
+										<button class="btn small take"
+											><Icon name="check" size={16} stroke={2.2} />{m.rides_i_ride_with({
+												name: d.name
+											})}</button
+										>
+									</form>
+								{/if}
+							</div>
 						</li>
 					{/each}
 				</ul>
 			{:else}
-				<p class="muted">
+				<p class="card empty small">
 					{data.visibility === 'matched' ? m.rides_no_matching_drivers() : m.rides_no_drivers()}
 				</p>
 			{/if}
@@ -265,12 +328,12 @@
 	{/snippet}
 
 	{#if data.visibility === 'internal'}
-		<p class="card note">{m.rides_internal_note()}</p>
+		<p class="notice callout-neutral">{m.rides_internal_note()}</p>
 	{:else if data.visibility === 'matched' && v.role === 'other'}
-		<p class="card note">{m.rides_matched_no_leg()}</p>
+		<p class="notice callout-neutral">{m.rides_matched_no_leg()}</p>
 	{:else if v.role === 'flexible'}
 		<!-- drives or rides along: both lists, whatever fits better -->
-		<p class="muted small">{m.rides_flexible_hint()}</p>
+		<p class="muted small flex-hint">{m.rides_flexible_hint()}</p>
 		{@render driverList()}
 		{@render seekerList(m.rides_seekers_on_route(), m.rides_seekers_hint())}
 	{:else if v.role === 'driver'}
@@ -295,124 +358,148 @@
 	{/if}
 
 	{#if data.visibility === 'matched' && v.role !== 'other' && v.hidden.drivers + v.hidden.seekers > 0}
-		<p class="muted small hidden-count">
+		<p class="caption hidden-count">
 			{m.rides_hidden({ count: v.hidden.drivers + v.hidden.seekers })}
 		</p>
 	{/if}
 
-	<p class="muted small privacy">{m.rides_privacy()}</p>
+	<p class="caption privacy">{m.rides_privacy()}</p>
 {/if}
 
 <style>
 	.back {
-		margin: 0 0 var(--space-2);
-	}
-
-	.back a {
+		margin-bottom: var(--space-1);
 		color: var(--text-muted);
-		text-decoration: none;
 	}
 
 	.dir-switch {
-		margin-bottom: var(--space-3);
+		margin-bottom: var(--space-4);
 	}
 
 	.dir-switch a {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
 		min-height: 3.25rem;
-		padding: var(--space-1) var(--space-2);
-		color: var(--text);
-		text-decoration: none;
-		background: var(--surface);
-	}
-
-	.dir-switch a + a {
-		border-left: 1px solid var(--border);
-	}
-
-	.dir-switch a[aria-current='page'] {
-		background: var(--accent-soft);
-		font-weight: 600;
 	}
 
 	.count {
-		font-size: 0.75rem;
+		font-size: var(--fs-caption);
 		font-weight: 400;
 		color: var(--text-muted);
 	}
 
+	.note {
+		margin-bottom: var(--space-4);
+	}
+
 	.privacy {
-		margin-top: var(--space-6);
+		margin-top: var(--space-8);
+		text-align: center;
 	}
 
 	.hidden-count {
 		margin-top: var(--space-4);
 	}
 
-	.note {
-		margin: 0 0 var(--space-4);
-		padding: var(--space-3) var(--space-4);
-		background: var(--surface-2);
-		border-color: transparent;
-	}
-
-	section + section,
-	.more {
-		margin-top: var(--space-6);
-	}
-
 	h2 {
 		margin: 0;
+	}
+
+	/* ---- your own trip ---- */
+	.mine {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		margin-bottom: var(--space-8);
 	}
 
 	.mine p {
 		margin: 0;
 	}
 
-	.highlight {
-		padding: var(--space-3);
+	.mine-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+
+	.mine-head .btn-plain {
+		min-height: 2rem;
+		font-size: var(--fs-callout);
+	}
+
+	/* riding together: the good news, warm and clear */
+	.together {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		padding: var(--space-4);
 		border-radius: var(--radius);
 		background: var(--accent-soft);
 	}
 
-	.highlight p {
-		margin: 0;
+	.together-head {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
 	}
 
-	/* undoing a ride: a quiet text button, apart from the contact buttons */
+	.together-title {
+		font-size: var(--fs-subhead);
+		font-weight: 700;
+	}
+
+	.passengers {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+
+	.passengers li {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+
+	.person {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
 	.unlink {
-		min-height: var(--touch);
-		padding: 0;
-		border: 0;
-		background: none;
+		align-self: flex-start;
+		min-height: 2rem;
 		color: var(--text-muted);
-		font: inherit;
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-		cursor: pointer;
+		font-size: var(--fs-callout);
 	}
 
 	.unlink:hover {
 		color: var(--danger);
 	}
 
-	.stack-sm {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.plain {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	/* ---- the lists ---- */
+	.list-section {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
+	}
+
+	.list-section + .list-section,
+	.more {
+		margin-top: var(--space-8);
+	}
+
+	.more .list-section {
+		margin-top: var(--space-3);
+	}
+
+	.section-desc {
+		margin-top: calc(-1 * var(--space-2));
+	}
+
+	.flex-hint {
+		margin: 0 0 var(--space-4);
 	}
 
 	.cards {
@@ -427,56 +514,102 @@
 	.ride {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-2);
+		gap: var(--space-3);
 		padding: var(--space-4);
-	}
-
-	.ride p {
-		margin: 0;
+		transition: opacity var(--dur) var(--ease);
 	}
 
 	.ride.inactive,
 	.ride.taken {
-		opacity: 0.7;
+		opacity: 0.6;
 	}
 
 	.head {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: start;
+		gap: var(--space-3);
+	}
+
+	.who {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: var(--space-2);
+		flex-direction: column;
+		min-width: 0;
 	}
 
-	.badge {
-		padding: 0.1rem 0.55rem;
-		border-radius: 999px;
-		font-size: 0.8rem;
-		background: var(--surface-2);
+	.who strong {
+		font-size: var(--fs-subhead);
+	}
+
+	.head .badge {
+		margin-top: 0.15rem;
+	}
+
+	.facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-4);
+		padding-left: calc(2.25rem + var(--space-3));
+		font-size: var(--fs-callout);
 		color: var(--text-muted);
-		text-align: right;
 	}
 
-	.badge.good {
-		background: var(--accent-soft);
+	.fact {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
+	.seat.free {
 		color: var(--accent);
 		font-weight: 600;
 	}
 
 	.warn {
-		color: var(--coral);
+		color: var(--highlight);
 	}
 
-	.status {
-		font-weight: 600;
-	}
-
-	.status-offering {
-		color: var(--accent);
-	}
-
-	.status-full,
-	.status-not_offering {
+	.note-text {
+		margin: 0;
+		padding-left: calc(2.25rem + var(--space-3));
 		color: var(--text-muted);
+		font-size: var(--fs-callout);
+		font-style: italic;
+	}
+
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--separator);
+	}
+
+	.take {
+		color: var(--accent);
+		border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+	}
+
+	.take:hover {
+		background: var(--accent-soft);
+	}
+
+	@media (max-width: 30rem) {
+		.facts,
+		.note-text {
+			padding-left: 0;
+		}
+
+		.head {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+
+		.head .badge {
+			grid-column: 2;
+			justify-self: start;
+		}
 	}
 
 	.status-switch {
@@ -485,24 +618,5 @@
 
 	.status-switch button {
 		flex: 1 1 8.5rem;
-		border-bottom: 1px solid var(--border);
-		margin-bottom: -1px;
-	}
-
-	.status-switch button[aria-pressed='true'] {
-		background: var(--accent-soft);
-		font-weight: 600;
-	}
-
-	.more summary {
-		cursor: pointer;
-		font-weight: 600;
-		min-height: var(--touch);
-		display: flex;
-		align-items: center;
-	}
-
-	.align-start {
-		align-self: flex-start;
 	}
 </style>

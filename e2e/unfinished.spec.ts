@@ -27,7 +27,7 @@ test('an event opened but not registered for stays reachable – from the profil
 	await ready(page);
 	await page.locator('#registration').getByRole('link', { name: 'Ändern' }).click();
 	await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();
-	await page.getByRole('link', { name: '← Zurück zu Pfingstlager' }).click();
+	await page.getByRole('link', { name: 'Zurück zu Pfingstlager' }).click();
 	await expect(page.getByRole('heading', { name: 'Pfingstlager', level: 1 })).toBeVisible();
 
 	// the start page lists both events as not finished yet
@@ -51,11 +51,11 @@ test('an event opened but not registered for stays reachable – from the profil
 		.getByRole('radio', { name: /Komme selbst hin/ })
 		.click();
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Anmeldung noch abschließen' })).toHaveCount(0);
 	const going = page.locator('section', {
-		has: page.getByRole('heading', { name: 'Du bist dabei' })
+		has: page.getByRole('heading', { name: 'Demnächst' })
 	});
 	await expect(going.getByRole('link', { name: /Pfingstlager/ })).toBeVisible();
 

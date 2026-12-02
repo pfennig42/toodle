@@ -24,7 +24,7 @@
 
 <div class="guest" role="group" aria-labelledby="guest-title">
 	<h3 id="guest-title">{m.guest_title()}</h3>
-	<p class="muted small">{m.guest_hint()}</p>
+	<p class="caption">{m.guest_hint()}</p>
 	<!-- errors outside the labels, so they don't become part of the field's name -->
 	<div class="field">
 		<label for="guest-name">{m.field_name()}</label>
@@ -67,17 +67,15 @@
 		display: grid;
 		gap: var(--space-3);
 		padding: var(--space-4);
-		margin-inline: calc(-1 * var(--space-2));
 		border-radius: var(--radius);
 		background: var(--bg);
 	}
 
 	h3 {
 		margin: 0;
-		font-size: 1.05rem;
 	}
 
 	p {
-		margin: -0.5rem 0 0;
+		margin: calc(-1 * var(--space-2)) 0 0;
 	}
 </style>

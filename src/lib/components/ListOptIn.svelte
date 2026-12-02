@@ -32,34 +32,11 @@
 
 {#if visibility !== 'off'}
 	<input type="hidden" name="showInListAsked" value="1" />
-	<label class="opt-in">
+	<label class="check">
 		<input type="checkbox" name="showInList" bind:checked={on} />
-		<span>
-			{text}
-			<span class="muted small"
-				>{answer === 'no' ? m.attendees_only_name() : m.attendees_name_and_days()} – {who}</span
-			>
-		</span>
+		<span>{text}</span>
+		<span class="hint-text"
+			>{answer === 'no' ? m.attendees_only_name() : m.attendees_name_and_days()} – {who}</span
+		>
 	</label>
 {/if}
-
-<style>
-	.opt-in {
-		display: flex;
-		gap: var(--space-2);
-		align-items: flex-start;
-		cursor: pointer;
-	}
-
-	.opt-in input {
-		margin-top: 0.25rem;
-		width: 1.1rem;
-		height: 1.1rem;
-		flex: none;
-	}
-
-	.opt-in span {
-		display: grid;
-		gap: 0.1rem;
-	}
-</style>

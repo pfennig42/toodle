@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from './Icon.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { linkLabel, type FieldConfig, type FieldType } from '#lib/forms.js';
 	import type { AnswerValue } from '#lib/registration.js';
@@ -45,7 +46,7 @@
 			<span>{label}</span>
 		</label>
 	{:else if field.type === 'single_choice'}
-		<fieldset class="choices" {disabled}>
+		<fieldset class="options" {disabled}>
 			<legend>{label}</legend>
 			{#each field.config.options ?? [] as option (option)}
 				<label class="check">
@@ -55,7 +56,7 @@
 			{/each}
 		</fieldset>
 	{:else if field.type === 'multi_choice'}
-		<fieldset class="choices" {disabled}>
+		<fieldset class="options" {disabled}>
 			<legend>{label}</legend>
 			{#each field.config.options ?? [] as option (option)}
 				<label class="check">
@@ -77,14 +78,14 @@
 			<input id={inputId} {name} maxlength="500" {disabled} bind:value={text} />
 		{/if}
 	{/if}
-	{#if field.help}<span class="muted small">{field.help}</span>{/if}
+	{#if field.help}<span class="hint-text">{field.help}</span>{/if}
 	{#if field.config.links?.length}
 		<!-- e.g. the privacy policy: opens in a new tab, so nothing typed so far is lost -->
 		<span class="field-links">
 			{#each field.config.links as link, i (i)}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- external address -->
 				<a class="small" href={link.url} target="_blank" rel="noopener noreferrer"
-					>{linkLabel(link)}&nbsp;<span aria-hidden="true">↗</span><span class="visually-hidden"
+					>{linkLabel(link)}&nbsp;<Icon name="external" size={14} /><span class="visually-hidden"
 						>{m.opens_in_new_tab()}</span
 					></a
 				>
@@ -106,28 +107,13 @@
 		gap: var(--space-1) var(--space-4);
 	}
 
-	.choices {
+	.options {
 		gap: 0;
 	}
 
-	.choices legend {
+	.options legend {
 		font-weight: 500;
-		margin-bottom: var(--space-1);
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: var(--touch);
-		cursor: pointer;
-	}
-
-	.check input {
-		width: 1.25rem;
-		height: 1.25rem;
-		flex-shrink: 0;
-		accent-color: var(--accent);
+		margin-bottom: 0;
 	}
 
 	label:not(.check) {

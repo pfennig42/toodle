@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from './Icon.svelte';
 	import { tick } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -170,14 +171,14 @@
 					type="button"
 					class="nav"
 					aria-label={m.range_prev_month()}
-					onclick={() => shiftMonth(-1)}>‹</button
+					onclick={() => shiftMonth(-1)}><Icon name="chevron-left" size={18} /></button
 				>
 				<span class="month" aria-live="polite">{formatMonth(month, locale)}</span>
 				<button
 					type="button"
 					class="nav"
 					aria-label={m.range_next_month()}
-					onclick={() => shiftMonth(1)}>›</button
+					onclick={() => shiftMonth(1)}><Icon name="chevron-right" size={18} /></button
 				>
 			</div>
 			<p class="muted small step" aria-live="polite">
@@ -285,7 +286,7 @@
 	.panel {
 		padding: var(--space-3);
 		border: 1px solid var(--border);
-		border-radius: var(--radius);
+		border-radius: var(--radius-lg);
 		background: var(--surface);
 	}
 
@@ -298,7 +299,7 @@
 			z-index: 20;
 			width: 22rem;
 			margin-top: var(--space-1);
-			box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.18);
+			box-shadow: var(--shadow-3);
 		}
 	}
 
@@ -318,14 +319,15 @@
 		border: 0;
 		border-radius: var(--radius);
 		background: none;
-		color: inherit;
-		font-size: 1.5rem;
-		line-height: 1;
+		display: grid;
+		place-items: center;
+		color: var(--text-muted);
 		cursor: pointer;
 	}
 
 	.nav:hover {
 		background: var(--surface-2);
+		color: var(--text);
 	}
 
 	.step {

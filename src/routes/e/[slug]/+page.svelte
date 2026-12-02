@@ -173,12 +173,17 @@
 
 {#if data.isOrganizer}
 	<!-- your own event: straight to editing, without the detour over the start page -->
-	<p class="banner" role="status">
-		{ev.state === 'draft' ? m.public_preview_banner() : m.public_organizer_banner()}
-		<a href={resolve('/events/[id]/details', { id: ev.id })}>{m.public_edit_event()}</a>
-		·
-		<a href={resolve('/events/[id]', { id: ev.id })}>{m.public_back_to_manage()}</a>
-	</p>
+	<div class="banner" role="status">
+		<span>{ev.state === 'draft' ? m.public_preview_banner() : m.public_organizer_banner()}</span>
+		<span class="banner-links">
+			<a class="btn small" href={resolve('/events/[id]/details', { id: ev.id })}
+				><Icon name="edit" size={16} />{m.public_edit_event()}</a
+			>
+			<a class="btn small" href={resolve('/events/[id]', { id: ev.id })}
+				><Icon name="sliders" size={16} />{m.public_back_to_manage()}</a
+			>
+		</span>
+	</div>
 {/if}
 
 {#snippet join()}
@@ -193,31 +198,41 @@
 				<a href={loginHref}>{m.guest_taken_login()}</a>
 			</p>
 		{:else if form && 'error' in form && form.error === 'rate'}
-			<p class="error" role="alert">{m.login_error_rate()}</p>
+			<p class="notice callout-danger" role="alert">{m.login_error_rate()}</p>
 		{:else if form && 'error' in form && form.error === 'closed'}
-			<p class="error" role="alert">{m.reply_error_closed()}</p>
+			<p class="notice callout-danger" role="alert">{m.reply_error_closed()}</p>
 		{/if}
 		{#if form && 'saved' in form && form.wasRegistered}
 			<p class="notice" role="status">{m.registration_updated_notice()}</p>
 		{/if}
 
 		{#if guestDone}
-			<div role="status">
-				<p class="yes">
-					{form && 'waitlisted' in form && form.waitlisted
-						? `⏳ ${m.waitlist_on()}`
-						: `✓ ${m.registration_you_are_registered()}`}
-				</p>
+			<div role="status" class="stack-sm">
+				{#if form && 'waitlisted' in form && form.waitlisted}
+					<p class="status status-highlight">
+						<Icon name="hourglass" size={26} stroke={2} />{m.waitlist_on()}
+					</p>
+				{:else}
+					<p class="status appear">
+						<Icon name="check-circle" size={28} stroke={2} />{m.registration_you_are_registered()}
+					</p>
+				{/if}
 				<p>{m.guest_sent_notice({ email: guestDone })}</p>
 				<p class="muted">{m.guest_known_hint()}</p>
 			</div>
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- login with return path -->
 			<a class="btn align-start" href={loginHref}>{m.guest_known_login()}</a>
 		{:else if form && 'knownAccount' in form}
-			<div role="status">
-				<p class="yes">
-					{form.replied === 'maybe' ? `? ${m.reply_you_maybe()}` : `✗ ${m.reply_you_declined()}`}
-				</p>
+			<div role="status" class="stack-sm">
+				{#if form.replied === 'maybe'}
+					<p class="status status-highlight">
+						<Icon name="help-circle" size={28} stroke={2} />{m.reply_you_maybe()}
+					</p>
+				{:else}
+					<p class="status status-muted">
+						<Icon name="x-circle" size={28} stroke={2} />{m.reply_you_declined()}
+					</p>
+				{/if}
 				<p class="muted">{m.reply_known_hint()}</p>
 			</div>
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- login with return path -->
@@ -235,14 +250,18 @@
 				cancelHref={pageHref}
 			/>
 		{:else if reg && !editing}
-			<div role="status">
+			<div role="status" class="stack-sm">
 				{#if waiting}
-					<p class="yes">
-						⏳ {m.waitlist_you_are_waiting({ position: data.waitlistPosition ?? 1 })}
+					<p class="status status-highlight">
+						<Icon name="hourglass" size={26} stroke={2} />{m.waitlist_you_are_waiting({
+							position: data.waitlistPosition ?? 1
+						})}
 					</p>
 					<p class="muted">{m.waitlist_how()}</p>
 				{:else}
-					<p class="yes">✓ {m.registration_you_are_registered()}</p>
+					<p class="status appear">
+						<Icon name="check-circle" size={28} stroke={2} />{m.registration_you_are_registered()}
+					</p>
 				{/if}
 				{#if reg.days}<p class="days-line">{daysText(reg.days, data.days)}</p>{/if}
 			</div>
@@ -251,9 +270,7 @@
 				<ul class="plain legs">
 					{#each myLegs as l (l.direction)}
 						<li>
-							<span class="arrow" title={l.direction === 'to' ? m.travel_to() : m.travel_from()}
-								>{l.direction === 'to' ? '→' : '←'}</span
-							>
+							<span class="dir">{l.direction === 'to' ? m.travel_to() : m.travel_from()}</span>
 							<span>
 								<LegLine
 									leg={l}
@@ -270,8 +287,8 @@
 				</ul>
 			{/if}
 			{#if hasDetails}
-				<details class="mine">
-					<summary class="small">{m.registration_your_details()}</summary>
+				<details class="quiet">
+					<summary>{m.registration_your_details()}</summary>
 					<RegistrationSummary
 						fields={data.fields}
 						answers={reg.answers}
@@ -282,7 +299,7 @@
 				</details>
 			{/if}
 			{#if !data.hasContact}
-				<p class="hint small">
+				<p class="notice callout-highlight">
 					{m.registration_no_contact_hint()}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
 					<a href={resolve('/profile') + `?next=${encodeURIComponent(`/e/${ev.slug}`)}`}
@@ -293,11 +310,11 @@
 			<div class="actions-row">
 				{#if !waiting}
 					<a class="btn btn-primary" href={resolve('/e/[slug]/rides', { slug: ev.slug })}
-						>{m.rides_open()}</a
+						><Icon name="car" size={20} />{m.rides_open()}<Icon name="arrow-right" size={18} /></a
 					>
 				{/if}
 				{#if canEditTravel}
-					<button type="button" class="link-btn" onclick={() => (editing = true)}>
+					<button type="button" class="btn" onclick={() => (editing = true)}>
 						{ev.state === 'open' ? m.reply_change() : m.registration_edit_travel()}
 					</button>
 				{/if}
@@ -307,9 +324,9 @@
 				{reg ? m.registration_edit() : data.full ? m.waitlist_title() : m.public_join_title()}
 			</h2>
 			{#if reg}<p class="muted small">{m.registration_edit_days_hint()}</p>{/if}
-			{#if !reg && data.full}<p class="notice">{m.waitlist_full_hint()}</p>{/if}
+			{#if !reg && data.full}<p class="notice callout-highlight">{m.waitlist_full_hint()}</p>{/if}
 			{#if guestMode}
-				<p class="have-account">
+				<p class="notice callout-neutral have-account">
 					{m.guest_have_account()}
 					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- login with return path -->
 					<a href={joinLoginHref}>{m.guest_have_account_login()}</a>
@@ -342,11 +359,15 @@
 		{:else if myReply && !changing}
 			<div role="status" class="stack-sm">
 				{#if myReply.status === 'maybe'}
-					<p class="yes maybe">? {m.reply_you_maybe()}</p>
+					<p class="status status-highlight">
+						<Icon name="help-circle" size={28} stroke={2} />{m.reply_you_maybe()}
+					</p>
 					{#if myReply.days}<p class="days-line">{daysText(myReply.days, data.days)}</p>{/if}
 					<p class="muted">{m.reply_maybe_status_hint()}</p>
 				{:else}
-					<p class="yes no">✗ {m.reply_you_declined()}</p>
+					<p class="status status-muted">
+						<Icon name="x-circle" size={28} stroke={2} />{m.reply_you_declined()}
+					</p>
 				{/if}
 				{#if myReply.comment}<p class="small muted">„{myReply.comment}“</p>{/if}
 			</div>
@@ -358,7 +379,7 @@
 		{:else if (myReply && changing) || ev.state === 'open'}
 			{#if !myReply}
 				<h2>{data.full ? m.waitlist_title() : m.public_join_title()}</h2>
-				<p>{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
+				<p class="muted">{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
 			{/if}
 			<!-- Answer per day right here, like in a date poll; the fitting form follows. A plain GET
 			     form: works without JavaScript too. -->
@@ -371,7 +392,7 @@
 				<div class="actions-row">
 					<button class="btn btn-primary">{m.entry_continue()}</button>
 					{#if changing}
-						<button type="button" class="btn" onclick={() => (changing = false)}
+						<button type="button" class="btn-plain" onclick={() => (changing = false)}
 							>{m.cancel()}</button
 						>
 					{/if}
@@ -454,7 +475,7 @@
 				{ev.description}
 			</p>
 			{#if answered && longText}
-				<button type="button" class="link-btn align-start" onclick={() => (showFull = !showFull)}
+				<button type="button" class="btn-plain align-start" onclick={() => (showFull = !showFull)}
 					>{showFull ? m.show_less() : m.show_more()}</button
 				>
 			{/if}
@@ -479,10 +500,23 @@
 	}
 
 	.banner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-3);
 		margin: 0 0 var(--space-4);
 		padding: var(--space-3) var(--space-4);
 		border-radius: var(--radius);
-		background: color-mix(in srgb, var(--coral) 15%, var(--surface));
+		background: var(--highlight-soft);
+		font-size: var(--fs-callout);
+		font-weight: 500;
+	}
+
+	.banner-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 
 	.hosts {
@@ -492,8 +526,9 @@
 
 	h1 {
 		margin: 0 0 var(--space-4);
-		font-size: clamp(1.9rem, 6vw, 2.5rem);
-		line-height: 1.15;
+		font-size: var(--fs-display);
+		line-height: 1.1;
+		letter-spacing: -0.02em;
 		overflow-wrap: anywhere;
 	}
 
@@ -523,7 +558,7 @@
 		white-space: pre-line;
 		overflow-wrap: anywhere;
 		line-height: 1.6;
-		font-size: 1.05rem;
+		font-size: var(--fs-subhead);
 	}
 
 	/* The one place to act: a soft, raised block instead of a form-like frame. */
@@ -532,9 +567,10 @@
 		flex-direction: column;
 		gap: var(--space-4);
 		padding: var(--space-6) var(--space-4);
-		border-radius: calc(var(--radius) * 1.5);
+		border: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+		border-radius: var(--radius-lg);
 		background: var(--surface);
-		box-shadow: 0 6px 24px rgb(0 0 0 / 0.07);
+		box-shadow: var(--shadow-2);
 	}
 
 	@media (min-width: 40rem) {
@@ -545,48 +581,10 @@
 
 	.join h2 {
 		margin: 0;
-		font-size: 1.4rem;
 	}
 
 	.join p {
 		margin: 0;
-		line-height: 1.55;
-	}
-
-	.yes {
-		font-size: 1.3rem;
-		font-weight: 700;
-		color: var(--accent);
-	}
-
-	.notice {
-		padding: var(--space-3);
-		border-radius: var(--radius);
-		background: var(--accent-soft);
-	}
-
-	.hint {
-		padding: var(--space-3);
-		border-radius: var(--radius);
-		background: color-mix(in srgb, var(--coral) 12%, var(--surface));
-	}
-
-	.align-start {
-		align-self: flex-start;
-	}
-
-	.yes.maybe {
-		color: var(--coral);
-	}
-
-	.yes.no {
-		color: var(--text-muted);
-	}
-
-	.have-account {
-		padding: var(--space-3);
-		border-radius: var(--radius);
-		background: var(--surface-2);
 	}
 
 	.have-account a {
@@ -595,29 +593,39 @@
 
 	.legs {
 		display: grid;
-		gap: var(--space-1);
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		background: var(--bg);
 	}
 
 	.legs li {
 		display: grid;
-		grid-template-columns: 1.25rem 1fr;
-		gap: var(--space-1);
+		grid-template-columns: 5.5rem 1fr;
+		gap: var(--space-2);
+		align-items: baseline;
 	}
 
-	.arrow {
+	.dir {
 		color: var(--text-muted);
+		font-size: var(--fs-caption);
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
 	}
 
-	.mine summary {
-		cursor: pointer;
-		color: var(--text-muted);
+	@media (max-width: 30rem) {
+		.legs li {
+			grid-template-columns: 1fr;
+			gap: 0;
+		}
 	}
 
 	.actions-row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2) var(--space-4);
+		gap: var(--space-2) var(--space-3);
 	}
 
 	.clamped {

@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { builderErrorText } from '#lib/builder-errors.js';
 	import FormBuilder from '#lib/components/FormBuilder.svelte';
 	import SetupSteps from '#lib/components/SetupSteps.svelte';
@@ -28,13 +29,15 @@
 		};
 	}}
 >
-	{#if errorText}<p class="card error-box" role="alert">{errorText}</p>{/if}
+	{#if errorText}<p class="callout callout-danger error-box" role="alert">{errorText}</p>{/if}
 	<FormBuilder initial={data.fields} {saving} finishLabel={m.setup_finish()} />
 </form>
 
 <p class="back">
 	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
-	<a href={`${resolve('/events/new')}?id=${data.event.id}`}>← {m.setup_back()}</a>
+	<a class="btn-plain" href={`${resolve('/events/new')}?id=${data.event.id}`}
+		><Icon name="arrow-left" size={18} />{m.setup_back()}</a
+	>
 </p>
 
 <style>
@@ -47,9 +50,6 @@
 	}
 
 	.error-box {
-		padding: var(--space-3) var(--space-4);
 		margin-bottom: var(--space-3);
-		color: var(--danger);
-		border-color: var(--danger);
 	}
 </style>

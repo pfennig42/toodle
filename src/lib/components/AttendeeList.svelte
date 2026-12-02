@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { allYes, daysText } from '#lib/attendance-labels.js';
 	import type { DayAnswers } from '#lib/attendance.js';
+	import Avatar from './Avatar.svelte';
 
 	/**
 	 * „Wer kommt?“ (docs/konzept.md 4.9): its own folded section below the answer. Calm by
@@ -31,82 +32,120 @@
 		multi && p.days ? `${p.name} (${daysText(p.days, list.days).replace(/ \?$/, '')})` : p.name;
 </script>
 
+{#snippet person(name: string, days: string | null = null)}
+	<li class="person">
+		<Avatar {name} size={28} />
+		<span class="name">{name}</span>
+		{#if days}<span class="days">{days}</span>{/if}
+	</li>
+{/snippet}
+
 <details class="attendees" id="who" bind:open>
 	<summary>
 		<h2>{m.attendees_title()}</h2>
-		<span class="muted">({count})</span>
+		<span class="count">{count}</span>
 	</summary>
 	<div class="body">
 		{#if !count && !list.maybe.length && !list.declined.length}
 			<p class="muted">{m.attendees_empty()}</p>
 		{/if}
 		{#if always.length}
-			<p>
-				{always.map((p) => p.name).join(', ')}
-				{#if multi}<span class="muted">– {m.attendees_all_days()}</span>{/if}
-			</p>
+			<div class="group">
+				{#if multi}<p class="caption">{m.attendees_all_days()}</p>{/if}
+				<ul class="people">
+					{#each always as p, i (i)}{@render person(p.name)}{/each}
+				</ul>
+			</div>
 		{/if}
 		{#if partly.length}
-			<ul class="plain">
-				{#each partly as p, i (i)}
-					<li>{p.name} <span class="muted">– {daysText(p.days!, list.days)}</span></li>
-				{/each}
-			</ul>
+			<div class="group">
+				<p class="caption">{m.attendees_some_days()}</p>
+				<ul class="people">
+					{#each partly as p, i (i)}{@render person(p.name, daysText(p.days!, list.days))}{/each}
+				</ul>
+			</div>
 		{/if}
 		{#if list.hidden}
-			<p class="small muted">{m.attendees_hidden({ count: list.hidden })}</p>
+			<p class="caption">{m.attendees_hidden({ count: list.hidden })}</p>
 		{/if}
 		{#if list.maybe.length}
-			<p>
+			<p class="small">
 				<span class="muted">{m.attendees_maybe()}:</span>
 				{list.maybe.map(maybeText).join(', ')}
 			</p>
 		{/if}
 		{#if list.declined.length}
-			<p><span class="muted">{m.attendees_declined()}:</span> {list.declined.join(', ')}</p>
+			<p class="small">
+				<span class="muted">{m.attendees_declined()}:</span>
+				{list.declined.join(', ')}
+			</p>
 		{/if}
 	</div>
 </details>
 
 <style>
 	summary {
-		display: flex;
-		align-items: baseline;
-		gap: var(--space-2);
-		cursor: pointer;
-		list-style: none;
-	}
-
-	summary::-webkit-details-marker {
-		display: none;
-	}
-
-	/* the fold arrow (a flex summary loses the browser's own marker) */
-	summary::before {
-		content: '▸';
-		color: var(--text-muted);
-		transition: transform 0.15s;
-	}
-
-	details[open] > summary::before {
-		transform: rotate(90deg);
+		align-items: center;
 	}
 
 	h2 {
 		display: inline;
 		margin: 0;
-		font-size: 1.2rem;
+	}
+
+	.count {
+		min-width: 1.6rem;
+		padding: 0 0.45rem;
+		border-radius: var(--radius-full);
+		background: var(--surface-2);
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
+		text-align: center;
 	}
 
 	.body {
 		display: grid;
-		gap: var(--space-2);
+		gap: var(--space-4);
 		margin-top: var(--space-3);
-		line-height: 1.5;
+		animation: fade-up 0.22s var(--ease);
 	}
 
-	p,
-	ul {
+	.group {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	p {
 		margin: 0;
+	}
+
+	.people {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* a name tag: face, name, and the days if not all */
+	.person {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: 0.2rem var(--space-3) 0.2rem 0.2rem;
+		border-radius: var(--radius-full);
+		background: var(--surface);
+		border: 1px solid var(--separator);
+		font-size: var(--fs-callout);
+	}
+
+	.name {
+		font-weight: 500;
+	}
+
+	.days {
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
 	}
 </style>

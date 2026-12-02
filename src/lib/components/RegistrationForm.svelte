@@ -12,6 +12,7 @@
 	import { formatShortDate } from '#lib/date-range.js';
 	import FieldInput from './FieldInput.svelte';
 	import LegEditor from './LegEditor.svelte';
+	import Icon from './Icon.svelte';
 	import DayPicker from './DayPicker.svelte';
 	import ListOptIn from './ListOptIn.svelte';
 	import type { AttendeeVisibility } from '#lib/attendee-visibility.js';
@@ -189,7 +190,7 @@
 				<div>
 					<h3>{field.label}{field.required ? ' *' : ''}</h3>
 					{#if field.help}<p class="muted small">{field.help}</p>{/if}
-					<p class="muted small">
+					<p class="caption">
 						{m.travel_intro()}
 						{rideVisibility === 'internal'
 							? m.travel_visibility_internal()
@@ -203,12 +204,12 @@
 						<!-- the way back usually is the way there: one line until someone wants it different -->
 						{#if travel.to?.mode}
 							<p class="return-line">
-								<span
-									>↩ {m.travel_return_same()}{travel.from?.time
+								<span class="return-text"
+									><Icon name="swap" size={18} />{m.travel_return_same()}{travel.from?.time
 										? ` · ${formatShortDate(travel.from.time, locale)}`
 										: ''}</span
 								>
-								<button type="button" class="return-change" onclick={() => (returnOpen = true)}
+								<button type="button" class="btn-plain" onclick={() => (returnOpen = true)}
 									>{m.travel_return_change()}</button
 								>
 							</p>
@@ -236,7 +237,9 @@
 
 	{#if askContact && travelField}
 		<fieldset class="contact">
-			<legend>{m.registration_contact_title()} <span class="muted">({m.optional()})</span></legend>
+			<legend
+				>{m.registration_contact_title()} <span class="optional">({m.optional()})</span></legend
+			>
 			<div class="row">
 				<ContactEntry bind:value={contactValue} />
 			</div>
@@ -248,7 +251,7 @@
 	{/if}
 
 	<label class="field">
-		<span>{m.registration_comment()} <span class="muted">({m.optional()})</span></span>
+		<span>{m.registration_comment()} <span class="optional">({m.optional()})</span></span>
 		<textarea name="comment" rows="3" maxlength="2000" bind:value={commentText}></textarea>
 	</label>
 
@@ -271,7 +274,7 @@
 					: m.registration_submit()}
 		</button>
 		{#if oncancel}
-			<button type="button" class="btn" onclick={oncancel}>{m.cancel()}</button>
+			<button type="button" class="btn-plain" onclick={oncancel}>{m.cancel()}</button>
 		{/if}
 	</div>
 </form>
@@ -279,7 +282,13 @@
 <style>
 	h3 {
 		margin: 0 0 var(--space-1);
-		font-size: 1.05rem;
+	}
+
+	/* the journey: the heart of the form, a soft block of its own */
+	.travel {
+		padding: var(--space-4);
+		border-radius: var(--radius);
+		background: var(--bg);
 	}
 
 	.return-line {
@@ -291,32 +300,17 @@
 		font-weight: 500;
 	}
 
-	.return-change {
+	.return-text {
 		display: inline-flex;
 		align-items: center;
-		min-height: var(--touch);
-		padding: 0;
-		border: 0;
-		background: none;
+		gap: var(--space-2);
+	}
+
+	.return-text :global(svg) {
 		color: var(--accent);
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
 	}
 
 	.travel p {
 		margin: 0;
-	}
-
-	.contact {
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	.contact legend {
-		padding: 0;
-		margin-bottom: var(--space-2);
-		font-weight: 600;
 	}
 </style>

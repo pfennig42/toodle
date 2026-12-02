@@ -49,7 +49,7 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	await expect(dayRow(page, 0, 'dabei')).toHaveCount(0); // ✓ only in the full form
 	await expect(dayRow(page, 2, 'nicht da')).toBeChecked();
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByText('? Du klärst noch')).toBeVisible();
+	await expect(page.getByText('Du klärst noch')).toBeVisible();
 	await expect(page.locator('.days-line')).toContainText('?');
 	expect(statusOf(mia.userId, slug)).toBe('maybe');
 
@@ -63,16 +63,16 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	await dayRow(page, 0, 'noch unklar').check();
 	await dayRow(page, 1, 'noch unklar').check();
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText(/Mindestens ein Tag braucht ✓/)).toBeVisible();
+	await expect(page.getByText(/Mindestens ein Tag braucht „dabei“/)).toBeVisible();
 	await dayRow(page, 0, 'dabei').check();
 	await dayRow(page, 1, 'dabei').check();
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	expect(statusOf(mia.userId, slug)).toBe('active');
 
 	// … and can't come after all
 	await declineViaChange(page, 'Bin krank, sorry!');
-	await expect(page.getByText('✗ Du hast abgesagt')).toBeVisible();
+	await expect(page.getByText('Du hast abgesagt')).toBeVisible();
 	expect(statusOf(mia.userId, slug)).toBe('declined');
 
 	// --- without an account: only a name; this device can change it later
@@ -88,14 +88,14 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	await expect(guest.getByText('Bitte gib deinen Namen an.')).toBeVisible();
 	await guest.getByLabel('Name', { exact: true }).fill('Tante Erna');
 	await guest.getByRole('button', { name: 'Absagen' }).click();
-	await expect(guest.getByText('✗ Du hast abgesagt')).toBeVisible();
+	await expect(guest.getByText('Du hast abgesagt')).toBeVisible();
 	await guest.reload();
-	await expect(guest.getByText('✗ Du hast abgesagt')).toBeVisible();
+	await expect(guest.getByText('Du hast abgesagt')).toBeVisible();
 	await guest.getByRole('button', { name: 'Ändern', exact: true }).click();
 	await answerGrid(guest, ['noch unklar', 'noch unklar', 'noch unklar']);
 	await expect(guest.getByLabel('Name', { exact: true })).toHaveValue('Tante Erna');
 	await guest.getByRole('button', { name: 'Speichern' }).click();
-	await expect(guest.getByText('? Du klärst noch')).toBeVisible();
+	await expect(guest.getByText('Du klärst noch')).toBeVisible();
 
 	// --- the organizers see both
 	const orga = await (await browser.newContext({ locale: 'de-DE' })).newPage();
@@ -131,6 +131,6 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	await ready(late);
 	await late.getByLabel('Name', { exact: true }).fill('Spät Dran');
 	await late.getByRole('button', { name: 'Absagen' }).click();
-	await expect(late.getByText('✗ Du hast abgesagt')).toBeVisible();
+	await expect(late.getByText('Du hast abgesagt')).toBeVisible();
 	await anon.close();
 });

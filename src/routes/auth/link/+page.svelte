@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -18,7 +19,7 @@
 
 <svelte:head><title>{m.login_title()} · {m.app_name()}</title></svelte:head>
 
-<section class="card narrow">
+<section class="sheet">
 	{#if data.valid && !form?.invalid}
 		<form method="post" bind:this={formEl} class="stack">
 			<input type="hidden" name="token" value={data.token} />
@@ -27,11 +28,13 @@
 					<span class="spinner" aria-hidden="true"></span>{m.link_busy()}
 				</p>
 			{:else}
+				<span class="sheet-icon"><Icon name="user" size={26} /></span>
 				<h1>{m.link_title()}</h1>
 				<button class="btn btn-primary">{m.link_submit()}</button>
 			{/if}
 		</form>
 	{:else}
+		<span class="sheet-icon highlight"><Icon name="link" size={26} /></span>
 		<h1>{m.link_invalid_title()}</h1>
 		<p>{m.link_invalid_text()}</p>
 		<a class="btn btn-primary" href={resolve('/login')}>{m.link_request_new()}</a>

@@ -79,7 +79,7 @@
 
 	h3 {
 		margin: 0 0 var(--space-1);
-		font-size: 1.05rem;
+		font-size: var(--fs-subhead);
 	}
 
 	.travel p {

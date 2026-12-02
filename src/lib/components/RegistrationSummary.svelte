@@ -10,6 +10,7 @@
 		onlyTime,
 		shortTime
 	} from '#lib/travel-summary.js';
+	import Icon from './Icon.svelte';
 
 	type Leg = {
 		direction: 'to' | 'from';
@@ -61,7 +62,9 @@
 		<div>
 			<dt>{leg.direction === 'to' ? m.travel_to() : m.travel_from()}</dt>
 			<dd>
-				<strong>{MODE_ICON[leg.mode]} {modeLabel(leg.mode)}</strong>
+				<strong class="mode"
+					><Icon name={MODE_ICON[leg.mode]} size={18} /> {modeLabel(leg.mode)}</strong
+				>
 				{#if leg.placeLabel}
 					· {leg.direction === 'to' ? m.summary_from() : m.summary_to()}
 					{placeText(leg)}
@@ -108,8 +111,13 @@
 	}
 
 	dt {
-		font-size: 0.85rem;
+		font-size: var(--fs-caption);
 		color: var(--text-muted);
+	}
+
+	.mode :global(svg) {
+		color: var(--accent);
+		vertical-align: -0.2em;
 	}
 
 	dd {

@@ -18,8 +18,14 @@ export const load: PageServerLoad = ({ locals }) => {
 		endHasTime: e.endHasTime,
 		state: registrationState(e, now)
 	}));
-	const registered = listRegistrationsForUser(locals.user.id)
-		.filter((e) => e.status !== 'draft' && e.endsAt > now)
+	const mine = listRegistrationsForUser(locals.user.id).filter(
+		(e) => e.status !== 'draft' && e.endsAt > now
+	);
+	// your own events show up once – under „Meine Veranstaltungen“, marked as „dabei“
+	const organized = new Set(events.map((e) => e.id));
+	const joined = new Set(mine.filter((e) => !e.waiting && !e.maybe).map((e) => e.id));
+	const registered = mine
+		.filter((e) => !organized.has(e.id))
 		.map((e) => ({
 			id: e.id,
 			slug: e.slug,
@@ -53,6 +59,7 @@ export const load: PageServerLoad = ({ locals }) => {
 		registered,
 		unfinished,
 		events: {
+			joined: [...joined].filter((id) => organized.has(id)),
 			current: events.filter((e) => e.state !== 'archived' && e.state !== 'past'),
 			past: events.filter((e) => e.state === 'past').reverse(),
 			archived: events.filter((e) => e.state === 'archived').reverse()

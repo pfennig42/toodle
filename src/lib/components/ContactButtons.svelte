@@ -22,7 +22,7 @@
 		{/each}
 	</div>
 {:else}
-	<p class="muted small none">{m.rides_no_contact()}</p>
+	<p class="caption none">{m.rides_no_contact()}</p>
 {/if}
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from './Icon.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	type Result = { name?: string; address: string; area: string; lat: number; lon: number };
@@ -72,11 +73,12 @@
 
 {#if value}
 	<div class="chosen">
-		<div>
+		<Icon name="pin" size={20} />
+		<div class="chosen-text">
 			<div>{compact && value.name ? value.name : value.address}</div>
-			{#if showArea}<div class="muted small">{m.place_area_hint({ area: value.area })}</div>{/if}
+			{#if showArea}<div class="caption">{m.place_area_hint({ area: value.area })}</div>{/if}
 		</div>
-		<button type="button" class="btn small" onclick={() => (value = null)}>{m.change()}</button>
+		<button type="button" class="btn-plain" onclick={() => (value = null)}>{m.change()}</button>
 	</div>
 	{#if hiddenInputs}
 		<input type="hidden" name="address" value={value.address} />
@@ -96,9 +98,9 @@
 		autocomplete="off"
 	/>
 	{#if status === 'loading'}
-		<p class="muted small">{m.place_search_loading()}</p>
+		<p class="caption">{m.place_search_loading()}</p>
 	{:else if status === 'empty'}
-		<p class="muted small">{m.place_search_empty()}</p>
+		<p class="caption">{m.place_search_empty()}</p>
 	{:else if status === 'error'}
 		<p class="error small">{m.place_search_error()}</p>
 	{/if}
@@ -107,6 +109,7 @@
 			{#each results as result (result.address)}
 				<li>
 					<button type="button" onclick={() => choose(result)}>
+						<Icon name="pin" size={16} />
 						<span>{result.address}</span>
 					</button>
 				</li>
@@ -118,36 +121,50 @@
 <style>
 	.chosen {
 		display: flex;
-		justify-content: space-between;
 		align-items: center;
 		gap: var(--space-3);
-		padding: var(--space-3);
+		padding: var(--space-2) var(--space-3);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		background: var(--surface-2);
+		background: var(--surface);
+	}
+
+	.chosen > :global(svg) {
+		color: var(--accent);
+	}
+
+	.chosen-text {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.results {
 		list-style: none;
 		margin: var(--space-1) 0 0;
-		padding: 0;
+		padding: var(--space-1);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		overflow: hidden;
-	}
-
-	.results li + li {
-		border-top: 1px solid var(--border);
+		background: var(--surface);
+		box-shadow: var(--shadow-2);
 	}
 
 	.results button {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
 		width: 100%;
 		min-height: var(--touch);
 		text-align: left;
 		padding: var(--space-2) var(--space-3);
 		border: 0;
-		background: var(--surface);
+		border-radius: var(--radius-sm);
+		background: none;
 		cursor: pointer;
+	}
+
+	.results button :global(svg) {
+		color: var(--text-muted);
 	}
 
 	.results button:hover,

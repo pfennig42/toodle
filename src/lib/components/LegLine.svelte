@@ -4,6 +4,7 @@
 	import type { TravelDirection } from '#lib/forms.js';
 	import type { TravelMode } from '#lib/registration.js';
 	import { MODE_ICON, modeLabel, onlyTime, shortTime } from '#lib/travel-summary.js';
+	import Icon from './Icon.svelte';
 
 	let {
 		leg,
@@ -27,7 +28,7 @@
 </script>
 
 <span class="leg-line">
-	<span aria-hidden="true">{MODE_ICON[leg.mode]}</span>
+	<span class="mode mode-{leg.mode}"><Icon name={MODE_ICON[leg.mode]} size={18} /></span>
 	{#if leg.pickups.length}
 		{direction === 'to' ? m.summary_pickup_to() : m.summary_pickup_from()}
 		{#each leg.pickups as p, i (i)}
@@ -47,8 +48,19 @@
 </span>
 
 <style>
+	.mode {
+		display: inline-flex;
+		margin-right: 0.15em;
+		color: var(--accent);
+		vertical-align: -0.2em;
+	}
+
+	.mode-undecided {
+		color: var(--text-muted);
+	}
+
 	.unsure {
-		color: var(--coral);
+		color: var(--highlight);
 		font-weight: 600;
 	}
 

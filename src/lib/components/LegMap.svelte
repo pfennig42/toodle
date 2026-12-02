@@ -96,7 +96,7 @@
 			L.marker([event.lat, event.lon], {
 				icon: L.divIcon({
 					className: 'toodle-pin event',
-					html: '<b><span>★</span></b>',
+					html: '<b><span><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span></b>',
 					iconSize: [30, 30],
 					// the tip of the turned drop: centre + half the diagonal
 					iconAnchor: [15, 36]
@@ -157,7 +157,7 @@
 
 {#snippet body()}
 	<div class="canvas" bind:this={el}></div>
-	<p class="small muted hint" aria-live="polite">
+	<p class="caption hint" aria-live="polite">
 		{#if status === 'loading'}
 			{m.map_looking_up()}
 		{:else if status === 'none'}
@@ -165,14 +165,16 @@
 		{:else if status === 'error'}
 			{m.place_search_error()}
 		{:else}
-			<span class="legend"><span class="dot event">★</span>{event?.label ?? ''}</span>
+			<span class="legend"
+				><span class="dot event"><Icon name="star" size={14} /></span>{event?.label ?? ''}</span
+			>
 			· {hint}
 		{/if}
 	</p>
 {/snippet}
 
 {#if toggle}
-	<details class="map" bind:open>
+	<details class="map plain" bind:open>
 		<summary><Icon name="pin" size={18} />{open ? m.map_hide() : m.map_show()}</summary>
 		{@render body()}
 	</details>
@@ -183,17 +185,8 @@
 <style>
 	.map summary {
 		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--touch);
 		color: var(--accent);
-		font-weight: 600;
-		cursor: pointer;
-		list-style: none;
-	}
-
-	.map summary::-webkit-details-marker {
-		display: none;
+		font-weight: 500;
 	}
 
 	.map summary :global(svg) {
@@ -203,7 +196,7 @@
 	.canvas {
 		height: min(22rem, 60vh);
 		border: 1px solid var(--border);
-		border-radius: var(--radius);
+		border-radius: var(--radius-lg);
 		overflow: hidden;
 		/* above the page, below sticky bars */
 		z-index: 0;
@@ -222,7 +215,8 @@
 	}
 
 	.dot.event {
-		color: var(--cta);
+		display: inline-flex;
+		color: var(--highlight);
 	}
 
 	.canvas :global(.leaflet-container) {
@@ -246,15 +240,18 @@
 	}
 
 	.canvas :global(.toodle-pin span) {
+		display: grid;
+		place-items: center;
 		rotate: 45deg;
 	}
 
 	.canvas :global(.toodle-pin.event b) {
-		background: var(--cta);
+		background: var(--highlight);
 		font-size: 0.95rem;
 	}
 
 	.canvas :global(.toodle-pin.spot b) {
-		background: #2f6b4f;
+		background: var(--accent);
+		color: var(--accent-text);
 	}
 </style>

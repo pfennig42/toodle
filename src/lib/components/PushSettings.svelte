@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from './Icon.svelte';
 
 	type Status = 'loading' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on';
 	let status = $state<Status>('loading');
@@ -129,7 +130,7 @@
 	}
 </script>
 
-<div class="stack">
+<div class="stack-sm">
 	{#if status === 'unsupported'}
 		<p class="muted small">{m.push_unsupported()}</p>
 	{:else if status === 'ios-install'}
@@ -137,11 +138,11 @@
 	{:else if status === 'denied'}
 		<p class="muted small">{m.push_denied()}</p>
 	{:else if status === 'on'}
-		<p class="small" role="status">✓ {m.push_on()}</p>
+		<p class="small on" role="status"><Icon name="check-circle" size={18} />{m.push_on()}</p>
 		<div class="actions">
 			<button type="button" class="btn small" disabled={busy} onclick={test}>{m.push_test()}</button
 			>
-			<button type="button" class="btn small" disabled={busy} onclick={disable}
+			<button type="button" class="btn-plain" disabled={busy} onclick={disable}
 				>{m.push_disable()}</button
 			>
 		</div>
@@ -153,3 +154,13 @@
 	{/if}
 	{#if message}<p class="small" role="status">{message}</p>{/if}
 </div>
+
+<style>
+	.on {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		color: var(--accent);
+		font-weight: 600;
+	}
+</style>

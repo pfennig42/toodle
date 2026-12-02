@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from './Icon.svelte';
 
 	/** Progress of creating an event: 1 = basics, 2 = registration form. */
 	let { current }: { current: 1 | 2 } = $props();
@@ -14,7 +15,9 @@
 			class:current={n === current}
 			aria-current={n === current ? 'step' : undefined}
 		>
-			<span class="num" aria-hidden="true">{n < current ? '✓' : n}</span>
+			<span class="num" aria-hidden="true"
+				>{#if n < current}<Icon name="check" size={14} stroke={2.6} />{:else}{n}{/if}</span
+			>
 			<span>{label()}</span>
 		</li>
 	{/each}
@@ -28,7 +31,7 @@
 		margin: 0 0 var(--space-4);
 		padding: 0;
 		list-style: none;
-		font-size: 0.9rem;
+		font-size: var(--fs-callout);
 		color: var(--text-muted);
 	}
 
@@ -46,7 +49,7 @@
 		border-radius: 50%;
 		border: 1px solid var(--border);
 		font-weight: 600;
-		font-size: 0.8rem;
+		font-size: var(--fs-caption);
 	}
 
 	.current {
@@ -63,6 +66,6 @@
 	.done .num {
 		background: var(--accent-soft);
 		border-color: transparent;
-		color: var(--text);
+		color: var(--accent);
 	}
 </style>

@@ -40,13 +40,31 @@
 </script>
 
 {#if !installed && (promptEvent || ios)}
-	<div class="field">
-		<span>{m.install_title()}</span>
+	<div class="install">
+		<span class="text">
+			<span>{m.install_title()}</span>
+			<span class="caption">{promptEvent ? m.install_hint() : m.install_ios()}</span>
+		</span>
 		{#if promptEvent}
-			<button type="button" class="btn" onclick={install}>{m.install_button()}</button>
-			<span class="muted small">{m.install_hint()}</span>
-		{:else}
-			<span class="muted small">{m.install_ios()}</span>
+			<button type="button" class="btn small" onclick={install}>{m.install_button()}</button>
 		{/if}
 	</div>
 {/if}
+
+<style>
+	.install {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--separator);
+	}
+
+	.text {
+		display: flex;
+		flex-direction: column;
+		flex: 1 1 14rem;
+	}
+</style>

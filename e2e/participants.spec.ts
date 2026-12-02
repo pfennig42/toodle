@@ -133,7 +133,7 @@ test('organizers add somebody by hand – that person gets a mail to complete th
 
 	await page.goto(`/events/${eventIdOf(slug)}/participants`);
 	await ready(page);
-	await page.getByText('+ Person hinzufügen').click();
+	await page.getByRole('button', { name: 'Person hinzufügen' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('Telefon Theo');
 	await page.getByLabel('E-Mail', { exact: true }).fill(email);
 	await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
@@ -150,7 +150,7 @@ test('organizers add somebody by hand – that person gets a mail to complete th
 	expect(mail.replyTo).toBe('orga@example.org');
 
 	// a second time: already there
-	await page.getByText('+ Person hinzufügen').click();
+	await page.getByRole('button', { name: 'Person hinzufügen' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('Telefon Theo');
 	await page.getByLabel('E-Mail', { exact: true }).fill(email);
 	await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
@@ -171,7 +171,7 @@ test('organizers write to everybody registered – answers go to them, they get 
 
 	await page.goto(`/events/${eventIdOf(slug)}/participants`);
 	await ready(page);
-	await page.getByText('✉ Nachricht an alle').click();
+	await page.getByRole('button', { name: 'Nachricht an alle' }).click();
 	await page.getByLabel('Betreff').fill('Treffpunkt geändert');
 	await page
 		.getByLabel('Nachricht', { exact: true })

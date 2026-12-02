@@ -45,15 +45,18 @@ test('„Wer kommt?“: names and days for those who answered – public only wh
 		.nth(2)
 		.check();
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 
 	// now the list is there: Anna and Mia by name, Ben only counted
 	// … in its own section below; the count up top unfolds it
 	await page.getByRole('link', { name: '3 sind schon dabei' }).click();
 	const list = page.locator('#who');
-	await expect(list).toContainText(/Anna\s*–\s*alle Tage/);
+	await expect(list.getByRole('listitem').filter({ hasText: 'Anna' })).toBeVisible();
+	await expect(list).toContainText('Alle Tage');
 	// the test event's weekdays depend on today: „Mia – Fr–Sa (So ?)“
-	await expect(list).toContainText(/Mia\s*–\s*\S+–\S+ \(\S+ \?\)/);
+	await expect(list.getByRole('listitem').filter({ hasText: 'Mia' })).toContainText(
+		/\S+–\S+ \(\S+ \?\)/
+	);
 	await expect(list).not.toContainText('Ben');
 	await expect(list.getByText('Dazu 1 ohne Namen in der Liste.')).toBeVisible();
 

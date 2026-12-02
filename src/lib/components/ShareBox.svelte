@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import Icon from './Icon.svelte';
 
 	/** The public link – copy, share (native share sheet on phones), QR code for print. */
 	let { url, slug, title, qr }: { url: string; slug: string; title: string; qr: string } = $props();
@@ -12,6 +14,7 @@
 		try {
 			await navigator.clipboard.writeText(url);
 			copied = true;
+			toast.show(m.copied());
 			setTimeout(() => (copied = false), 2000);
 		} catch {
 			/* clipboard not available – the link is selectable anyway */
@@ -29,23 +32,30 @@
 
 <div class="share stack">
 	<div class="link-row">
+		<Icon name="link" size={18} />
 		<input
 			readonly
 			value={url}
 			aria-label={m.event_public_link()}
 			onfocus={(e) => e.currentTarget.select()}
 		/>
-		<button type="button" class="btn" onclick={copy}>{copied ? m.copied() : m.copy()}</button>
+		<button type="button" class="btn small" onclick={copy}
+			><Icon name={copied ? 'check' : 'copy'} size={16} />{copied ? m.copied() : m.copy()}</button
+		>
 	</div>
 	<div class="actions">
-		<button type="button" class="btn btn-primary" onclick={share}>{m.share_invite()}</button>
-		<button type="button" class="btn" aria-expanded={showQr} onclick={() => (showQr = !showQr)}
-			>{m.event_qr()}</button
+		<button type="button" class="btn btn-primary" onclick={share}
+			><Icon name="share" size={18} />{m.share_invite()}</button
 		>
-		<a class="link" href={resolve('/e/[slug]', { slug })}>{m.event_view_public()}</a>
+		<button type="button" class="btn" aria-expanded={showQr} onclick={() => (showQr = !showQr)}
+			><Icon name="qr" size={18} />{m.event_qr()}</button
+		>
+		<a class="btn-plain" href={resolve('/e/[slug]', { slug })}
+			><Icon name="eye" size={18} />{m.event_view_public()}</a
+		>
 	</div>
 	{#if showQr}
-		<div class="qr">
+		<div class="qr appear">
 			<!-- eslint-disable-next-line svelte/no-at-html-tags -- generated server-side from our own URL -->
 			{@html qr}
 		</div>
@@ -55,25 +65,28 @@
 <style>
 	.link-row {
 		display: flex;
+		align-items: center;
 		gap: var(--space-2);
+		padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+
+	.link-row > :global(svg) {
+		color: var(--text-muted);
 	}
 
 	.link-row input {
 		flex: 1;
 		min-width: 0;
+		min-height: 2.25rem;
+		padding: 0;
+		border: 0;
+		background: none;
 		font-family: ui-monospace, monospace;
-		font-size: 0.85rem;
-	}
-
-	.actions {
-		align-items: center;
-	}
-
-	.link {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--touch);
-		padding-inline: var(--space-1);
+		font-size: var(--fs-caption);
+		box-shadow: none;
 	}
 
 	.qr {
@@ -81,6 +94,7 @@
 		padding: var(--space-3);
 		background: #fff;
 		border-radius: var(--radius);
+		box-shadow: var(--shadow-1);
 	}
 
 	.qr :global(svg) {

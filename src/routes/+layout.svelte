@@ -1,13 +1,15 @@
 <script lang="ts">
 	import '#lib/styles/global.css';
 	import { asset, resolve } from '$app/paths';
+	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import LocaleSwitch from '#lib/components/LocaleSwitch.svelte';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
-	import InstallApp from '#lib/components/InstallApp.svelte';
+	import Toast from '#lib/components/Toast.svelte';
+	import { toast } from '#lib/toast.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
@@ -25,15 +27,28 @@
 		};
 	});
 
+	// A soft cross-fade between pages where the browser can do it (View Transitions API).
+	onNavigate((navigation) => {
+		if (
+			!document.startViewTransition ||
+			navigation.from?.url.pathname === navigation.to?.url.pathname
+		)
+			return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		return new Promise((done) => {
+			document.startViewTransition(async () => {
+				done();
+				await navigation.complete;
+			});
+		});
+	});
+
 	let online = $state(true);
 
-	// "You're logged in" – shown once after the login link, fades out by itself
-	let flash = $state<string | null>(null);
+	// "You're logged in" – once after the login link
 	$effect(() => {
-		if (data.flash !== 'login' || !data.user) return;
-		flash = m.login_flash({ name: data.user.name ?? '' });
-		const t = setTimeout(() => (flash = null), 5000);
-		return () => clearTimeout(t);
+		if (data.flash === 'login' && data.user)
+			toast.show(m.login_flash({ name: data.user.name ?? '' }));
 	});
 
 	// Logged out (also when a session expired): drop the offline copy of the previous user's pages.
@@ -42,7 +57,9 @@
 	});
 
 	const isActive = (path: string) =>
-		path === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(path);
+		path === '/'
+			? page.url.pathname === '/' || page.url.pathname.startsWith('/events')
+			: page.url.pathname.startsWith(path);
 </script>
 
 <svelte:head>
@@ -50,60 +67,26 @@
 </svelte:head>
 
 <div class="shell" class:has-bottom-nav={!!data.user}>
-	<header>
+	<header class="topbar">
 		<a class="brand" href={resolve('/')}>
-			<img src={asset('icons/favicon.svg')} alt="" width="32" height="32" />
+			<img src={asset('icons/favicon.svg')} alt="" width="30" height="30" />
 			<span class="wordmark">toodle<span class="dot">.</span><span class="tld">lu</span></span>
 		</a>
 
-		<div class="tools">
-			{#if data.user}
-				<nav class="top-nav" aria-label={m.nav_main()}>
-					<a href={resolve('/')} aria-current={isActive('/') ? 'page' : undefined}>{m.nav_home()}</a
-					>
-					<a href={resolve('/profile')} aria-current={isActive('/profile') ? 'page' : undefined}
-						>{m.nav_profile()}</a
-					>
-				</nav>
-			{:else if !isActive('/login')}
-				<a class="btn" href={resolve('/login')}>{m.login_title()}</a>
-			{/if}
-			<button
-				type="button"
-				class="btn icon-btn"
-				popovertarget="settings"
-				aria-label={m.settings_title()}
-				title={m.settings_title()}
-			>
-				<Icon name="settings" />
-			</button>
-		</div>
+		{#if data.user}
+			<nav class="top-nav" aria-label={m.nav_main()}>
+				<a href={resolve('/')} aria-current={isActive('/') ? 'page' : undefined}>{m.nav_home()}</a>
+				<a href={resolve('/profile')} aria-current={isActive('/profile') ? 'page' : undefined}
+					>{m.nav_profile()}</a
+				>
+			</nav>
+		{:else if !isActive('/login')}
+			<a class="btn small" href={resolve('/login')}>{m.login_title()}</a>
+		{/if}
 	</header>
 
-	<div id="settings" popover class="settings">
-		<h2>{m.settings_title()}</h2>
-		<div class="field">
-			<span>{m.nav_language()}</span>
-			<LocaleSwitch />
-		</div>
-		<div class="field">
-			<span>{m.theme_label()}</span>
-			<ThemeToggle initial={data.theme} />
-		</div>
-		<InstallApp />
-	</div>
-
 	{#if !online}
-		<p class="offline" role="status">{m.offline_banner()}</p>
-	{/if}
-
-	{#if flash}
-		<p class="flash" role="status">
-			<span>✓ {flash}</span>
-			<button type="button" class="close" aria-label={m.close()} onclick={() => (flash = null)}
-				>✕</button
-			>
-		</p>
+		<p class="notice callout-neutral offline" role="status">{m.offline_banner()}</p>
 	{/if}
 
 	<main>
@@ -111,14 +94,18 @@
 	</main>
 
 	<footer>
+		{#if !data.user}
+			<!-- logged in, these live in the profile -->
+			<div class="prefs">
+				<LocaleSwitch />
+				<ThemeToggle initial={data.theme} />
+			</div>
+		{/if}
 		<p class="tagline">{m.tagline()}</p>
-		<p class="muted">
+		<p class="links">
 			<a href={resolve('/about')}>{m.footer_about()}</a>
-			·
 			<a href={resolve('/privacy')}>{m.footer_privacy()}</a>
-			·
 			<a href={resolve('/imprint')}>{m.footer_imprint()}</a>
-			·
 			<a href="https://pfennig.tech" rel="noopener">{m.footer_by()}</a>
 		</p>
 	</footer>
@@ -127,7 +114,7 @@
 {#if data.user}
 	<nav class="bottom-nav" aria-label={m.nav_main()}>
 		<a href={resolve('/')} aria-current={isActive('/') ? 'page' : undefined}>
-			<Icon name="home" />
+			<Icon name="calendar" />
 			<span>{m.nav_home()}</span>
 		</a>
 		<a href={resolve('/profile')} aria-current={isActive('/profile') ? 'page' : undefined}>
@@ -136,6 +123,8 @@
 		</a>
 	</nav>
 {/if}
+
+<Toast />
 
 <style>
 	.shell {
@@ -147,7 +136,12 @@
 		padding: env(safe-area-inset-top, 0) var(--space-4) env(safe-area-inset-bottom, 0);
 	}
 
-	header {
+	/* Pages that need room (the organizers' tables) widen the whole column. */
+	.shell:has(:global(.wide)) {
+		max-width: var(--wide-width);
+	}
+
+	.topbar {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -161,130 +155,67 @@
 		gap: var(--space-2);
 		min-height: var(--touch);
 		font-weight: 700;
-		font-size: 1.2rem;
+		font-size: var(--fs-headline);
+		letter-spacing: -0.01em;
 		color: var(--text);
 		text-decoration: none;
 	}
 
 	.wordmark .dot {
-		color: var(--cta);
+		color: var(--highlight);
 	}
 
 	.wordmark .tld {
 		font-weight: 400;
 	}
 
-	.tools {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
-	.icon-btn {
-		padding: 0;
-		width: var(--touch);
-		justify-content: center;
-	}
-
 	.top-nav {
 		display: flex;
-		gap: var(--space-1);
+		gap: 2px;
+		padding: 2px;
+		border-radius: calc(var(--radius) + 2px);
+		background: var(--surface-2);
 	}
 
 	.top-nav a {
 		display: inline-flex;
 		align-items: center;
-		min-height: var(--touch);
+		min-height: 2.25rem;
 		padding-inline: var(--space-3);
 		border-radius: var(--radius);
 		color: var(--text-muted);
+		font-size: var(--fs-callout);
+		font-weight: 500;
 		text-decoration: none;
 	}
 
 	.top-nav a:hover {
-		background: var(--surface-2);
+		color: var(--text);
 	}
 
 	.top-nav a[aria-current='page'] {
+		background: var(--surface);
+		box-shadow: var(--shadow-1);
 		color: var(--text);
 		font-weight: 600;
 	}
 
 	.offline {
-		margin: 0 0 var(--space-3);
-		padding: var(--space-2) var(--space-3);
-		border-radius: var(--radius);
-		background: var(--surface-2);
-		color: var(--text);
-		font-size: 0.9rem;
-	}
-
-	.flash {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-2);
-		margin: 0 0 var(--space-3);
-		padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-		border-radius: var(--radius);
-		background: var(--accent-soft);
-		font-weight: 500;
-		animation: flash-in 0.25s ease-out;
-	}
-
-	.flash .close {
-		min-width: var(--touch);
-		min-height: var(--touch);
-		border: 0;
-		background: none;
-		color: inherit;
-		cursor: pointer;
-	}
-
-	@keyframes flash-in {
-		from {
-			opacity: 0;
-			transform: translateY(-4px);
-		}
-	}
-
-	.settings {
-		/* Popover: top layer, light dismiss. Placed below the header, right aligned. */
-		position: fixed;
-		inset: auto;
-		top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
-		right: max(var(--space-4), calc((100vw - var(--content-width)) / 2 + var(--space-4)));
-		width: min(20rem, calc(100vw - 2 * var(--space-4)));
-		margin: 0;
-		padding: var(--space-4);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--surface);
-		color: var(--text);
-		box-shadow: 0 8px 30px rgb(0 0 0 / 0.18);
-		flex-direction: column;
-		gap: var(--space-4);
-	}
-
-	.settings:popover-open {
-		display: flex;
-	}
-
-	.settings h2 {
-		margin: 0;
-		font-size: 1rem;
+		margin-bottom: var(--space-3);
 	}
 
 	main {
 		flex: 1;
-		padding-block: var(--space-4) var(--space-6);
+		padding-block: var(--space-4) var(--space-8);
 	}
 
 	footer {
 		display: grid;
-		gap: var(--space-1);
+		justify-items: center;
+		gap: var(--space-2);
 		padding-block: var(--space-6);
-		font-size: 0.85rem;
+		border-top: 1px solid var(--separator);
+		font-size: var(--fs-caption);
 		text-align: center;
 	}
 
@@ -292,10 +223,46 @@
 		margin: 0;
 	}
 
+	.prefs {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-2);
+		margin-bottom: var(--space-2);
+	}
+
+	.prefs :global(select) {
+		width: auto;
+		min-height: 2.25rem;
+		font-size: var(--fs-caption);
+	}
+
+	.prefs :global(.segmented > button) {
+		min-height: 2rem;
+		font-size: var(--fs-caption);
+	}
+
 	.tagline {
 		color: var(--accent);
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--fs-callout);
+	}
+
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-1) var(--space-3);
+	}
+
+	.links a {
+		color: var(--text-muted);
+		text-decoration: none;
+	}
+
+	.links a:hover {
+		color: var(--text);
+		text-decoration: underline;
 	}
 
 	.bottom-nav {
@@ -318,8 +285,9 @@
 			display: flex;
 			justify-content: space-around;
 			padding-bottom: env(safe-area-inset-bottom, 0);
-			background: var(--surface);
-			border-top: 1px solid var(--border);
+			background: color-mix(in srgb, var(--surface) 88%, transparent);
+			backdrop-filter: blur(14px) saturate(1.4);
+			border-top: 1px solid var(--separator);
 			/* comes back a moment after typing ends – see below */
 			transition: visibility 0s linear 0.4s;
 		}
@@ -334,7 +302,7 @@
 			height: var(--bottom-nav-height);
 			color: var(--text-muted);
 			text-decoration: none;
-			font-size: 0.75rem;
+			font-size: var(--fs-caption);
 		}
 
 		.bottom-nav a[aria-current='page'] {
@@ -359,5 +327,11 @@
 			visibility: hidden;
 			transition-delay: 0s;
 		}
+	}
+
+	/* page transition: a quick fade, the header stays put */
+	:global(::view-transition-old(root)),
+	:global(::view-transition-new(root)) {
+		animation-duration: 0.16s;
 	}
 </style>

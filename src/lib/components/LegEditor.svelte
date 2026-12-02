@@ -302,7 +302,7 @@
 	{/if}
 	{#if showNote}
 		<label class="field">
-			<span>{m.car_note()} <span class="muted">({m.optional()})</span></span>
+			<span>{m.car_note()} <span class="optional">({m.optional()})</span></span>
 			<input
 				id="note-{direction}"
 				bind:value={leg.carNote}
@@ -317,7 +317,7 @@
 	<legend>{isTo ? m.travel_to() : m.travel_from()}</legend>
 
 	<!-- first: together or on your own – a small toggle; the hint is in the tooltip -->
-	<div class="toggle" role="radiogroup" aria-label={m.travel_coordinate_question()}>
+	<div class="segmented toggle" role="radiogroup" aria-label={m.travel_coordinate_question()}>
 		{#each [true, false] as yes (yes)}
 			<button
 				type="button"
@@ -326,8 +326,11 @@
 				title={yes ? m.travel_coordinate_hint() : m.travel_dont_care_hint()}
 				onclick={() => setCoordinate(yes)}
 			>
-				<span aria-hidden="true">{yes ? '🤝' : '👍'}</span>
-				{yes ? m.travel_coordinate() : m.travel_dont_care()}
+				<span class="toggle-label"
+					><Icon name={yes ? 'together' : 'navigate'} size={18} />{yes
+						? m.travel_coordinate()
+						: m.travel_dont_care()}</span
+				>
 			</button>
 		{/each}
 	</div>
@@ -342,8 +345,8 @@
 					class="mode"
 					onclick={() => setMode(mode)}
 				>
-					<span aria-hidden="true">{modeIcon[mode]}</span>
-					{modeLabel(mode)}
+					<Icon name={modeIcon[mode]} size={24} stroke={1.7} />
+					<span>{modeLabel(mode)}</span>
 				</button>
 			{/each}
 		</div>
@@ -394,9 +397,8 @@
 						<div class="point-place">
 							{#if pickup.savedId}
 								<span class="saved"
-									>📍 {savedById(pickup.savedId)?.label}&nbsp;<span class="muted"
-										>({savedById(pickup.savedId)?.area})</span
-									></span
+									><Icon name="pin" size={18} /><strong>{savedById(pickup.savedId)?.label}</strong
+									><span class="muted">({savedById(pickup.savedId)?.area})</span></span
 								>
 							{:else}
 								<AddressSearch
@@ -424,10 +426,10 @@
 						{#if leg.pickups.length > 1}
 							<button
 								type="button"
-								class="icon-btn"
+								class="btn-icon"
 								aria-label={m.remove()}
 								title={m.remove()}
-								onclick={() => leg.pickups.splice(i, 1)}>✕</button
+								onclick={() => leg.pickups.splice(i, 1)}><Icon name="close" size={18} /></button
 							>
 						{/if}
 					</div>
@@ -479,7 +481,7 @@
 		align-items: center;
 		gap: 0 var(--space-4);
 		margin-top: calc(-1 * var(--space-2));
-		font-size: 0.95rem;
+		font-size: var(--fs-callout);
 	}
 
 	.more {
@@ -492,8 +494,12 @@
 		background: none;
 		color: var(--accent);
 		font: inherit;
-		font-weight: 600;
+		font-weight: 500;
 		cursor: pointer;
+	}
+
+	.more:hover {
+		text-decoration: underline;
 	}
 
 	.day-text {
@@ -520,10 +526,17 @@
 	}
 
 	legend {
-		font-size: 1.05rem;
+		font-size: var(--fs-subhead);
 	}
 
-	/* the choices side by side, also on phones */
+	.toggle-label {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		text-align: center;
+	}
+
+	/* the ways to travel: tiles with an icon, side by side – also on phones */
 	.modes {
 		display: grid;
 		grid-auto-flow: column;
@@ -533,22 +546,37 @@
 
 	.mode {
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: var(--space-2);
-		min-height: var(--touch);
+		gap: var(--space-1);
+		min-height: 4.25rem;
 		padding: var(--space-2);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		background: var(--surface);
+		color: var(--text);
 		cursor: pointer;
-		font-size: 0.9rem;
+		font-size: var(--fs-callout);
+		line-height: 1.2;
 		text-align: center;
+		transition:
+			border-color var(--dur) var(--ease),
+			background-color var(--dur) var(--ease),
+			transform var(--dur) var(--ease);
 	}
 
-	.mode span {
-		font-size: 1.1rem;
-		line-height: 1;
+	.mode :global(svg) {
+		color: var(--text-muted);
+		transition: color var(--dur) var(--ease);
+	}
+
+	.mode:hover {
+		border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+	}
+
+	.mode:active {
+		transform: scale(0.97);
 	}
 
 	.mode[aria-checked='true'] {
@@ -558,41 +586,15 @@
 		box-shadow: inset 0 0 0 1px var(--accent);
 	}
 
+	.mode[aria-checked='true'] :global(svg) {
+		color: var(--accent);
+	}
+
 	.details {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
-	}
-
-	/* the first question: a small two-way toggle */
-	.toggle {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		gap: var(--space-2);
-	}
-
-	.toggle button {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: var(--space-2);
-		min-height: var(--touch);
-		padding: var(--space-1) var(--space-3);
-		border: 1px solid var(--border);
-		border-radius: 999px;
-		background: var(--surface);
-		color: inherit;
-		font: inherit;
-		font-size: 0.95rem;
-		line-height: 1.2;
-		text-align: center;
-		cursor: pointer;
-	}
-
-	.toggle button[aria-checked='true'] {
-		border-color: var(--accent);
-		background: var(--accent-soft);
-		font-weight: 600;
+		animation: fade-up 0.22s var(--ease);
 	}
 
 	.label {
@@ -606,11 +608,6 @@
 
 	.segmented.wrap button {
 		flex: 1 1 8rem;
-	}
-
-	.segmented button[aria-checked='true'] {
-		background: var(--accent-soft);
-		font-weight: 600;
 	}
 
 	.pickups {
@@ -636,6 +633,7 @@
 
 	.or {
 		text-align: right;
+		font-size: var(--fs-caption);
 	}
 
 	.saved {
@@ -643,29 +641,18 @@
 		flex-wrap: wrap;
 		align-items: center;
 		align-content: center;
-		column-gap: 0.3em;
+		column-gap: 0.35em;
 		min-height: var(--touch);
 		overflow-wrap: anywhere;
+	}
+
+	.saved :global(svg) {
+		color: var(--accent);
 	}
 
 	.point-time {
 		width: 100%;
 		min-width: 0;
-	}
-
-	.icon-btn {
-		min-width: var(--touch);
-		min-height: var(--touch);
-		border: 0;
-		border-radius: var(--radius);
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-
-	.icon-btn:hover {
-		background: var(--surface-2);
-		color: var(--text);
 	}
 
 	.day input {
@@ -675,12 +662,12 @@
 	/* phones: the place gets the full width, time and remove go below */
 	@media (max-width: 30rem) {
 		/* half a phone is too narrow for icon + „Fahrgemeinschaft“ – the words say it */
-		.toggle span {
+		.toggle-label :global(svg) {
 			display: none;
 		}
 
-		.toggle button {
-			padding-inline: var(--space-2);
+		.mode {
+			font-size: var(--fs-caption);
 		}
 
 		.point,
@@ -709,7 +696,7 @@
 			grid-area: time;
 		}
 
-		.with-time .icon-btn {
+		.with-time .btn-icon {
 			grid-area: remove;
 		}
 	}

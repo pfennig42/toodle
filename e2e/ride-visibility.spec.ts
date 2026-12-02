@@ -53,7 +53,7 @@ test('matched: participants only see rides that fit their own', async ({ browser
 
 	// Anna sees Lea (her passenger), but not the other driver
 	const anna = await open('Anna');
-	await expect(anna.locator('.highlight').getByText('Lea')).toBeVisible();
+	await expect(anna.locator('.together').getByText('Lea')).toBeVisible();
 	await expect(anna.locator('body')).not.toContainText('Ben');
 
 	// Ben's way doesn't pass anyone

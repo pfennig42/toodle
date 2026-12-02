@@ -62,13 +62,14 @@
 
 	h1 {
 		margin: 0 0 var(--space-4);
-		font-size: clamp(1.7rem, 5vw, 2.2rem);
-		line-height: 1.2;
+		font-size: var(--fs-display);
+		line-height: 1.15;
+		letter-spacing: -0.02em;
 	}
 
 	h2 {
 		margin: 0 0 var(--space-3);
-		font-size: 1.25rem;
+		font-size: var(--fs-headline);
 	}
 
 	p {
@@ -88,6 +89,7 @@
 
 	.faq dt {
 		font-weight: 600;
+		font-size: var(--fs-subhead);
 		margin-bottom: var(--space-1);
 	}
 

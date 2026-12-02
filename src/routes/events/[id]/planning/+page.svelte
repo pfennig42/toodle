@@ -4,6 +4,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { MODE_ICON, modeLabel, onlyTime } from '#lib/travel-summary.js';
 	import type { TravelMode } from '#lib/registration.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -26,19 +27,22 @@
 		'none'
 	];
 	const modeText = (mode: TravelMode | 'none') =>
-		mode === 'none' ? m.planning_mode_none() : `${MODE_ICON[mode]} ${modeLabel(mode)}`;
+		mode === 'none' ? m.planning_mode_none() : modeLabel(mode);
 	const timeText = (t: Date | null) => (t ? onlyTime(t, data.timezone, locale) : '–');
 	const hasCounts = (f: (typeof data.summary)[number]) =>
 		f.kind === 'number' ? f.answered > 0 : f.counts.some((c) => c.n > 0);
 </script>
 
 {#if data.total === 0 && data.undecided === 0}
-	<p class="card muted">{m.participants_empty()}</p>
+	<div class="card empty">
+		<Icon name="calendar" size={36} stroke={1.5} />
+		<p>{m.participants_empty()}</p>
+	</div>
 {:else}
-	<div class="stack-lg">
-		<section class="stack">
+	<div class="stack-lg wide">
+		<section class="section">
 			<h2>{m.planning_days()}</h2>
-			<p class="small muted">{m.planning_days_hint()} {m.planning_no_time_hint()}</p>
+			<p class="section-desc">{m.planning_days_hint()} {m.planning_no_time_hint()}</p>
 			{#each data.days as d (d.day)}
 				<article class="card stack day" aria-label={dayLabel(d.day)}>
 					<h3>{dayLabel(d.day)}</h3>
@@ -117,47 +121,57 @@
 			{/each}
 		</section>
 
-		{#if data.summary.length}
-			<section class="card stack" aria-labelledby="planning-answers">
-				<h2 id="planning-answers">{m.planning_answers()}</h2>
-				{#each data.summary as f (f.fieldId)}
-					<div>
-						<h3>{f.label}</h3>
-						{#if f.kind === 'number'}
-							<p>
-								{m.planning_sum({ sum: f.sum })}
-								<span class="small muted">· {m.planning_answered({ count: f.answered })}</span>
-							</p>
-						{:else}
-							<ul class="plain counts">
-								{#each f.counts as c (c.option)}
-									<li><span>{c.option}</span><strong>{c.n}</strong></li>
+		<div class="totals">
+			{#if data.summary.length}
+				<section class="card stack" aria-labelledby="planning-answers">
+					<h2 id="planning-answers">{m.planning_answers()}</h2>
+					{#each data.summary as f (f.fieldId)}
+						<div>
+							<h3>{f.label}</h3>
+							{#if f.kind === 'number'}
+								<p>
+									{m.planning_sum({ sum: f.sum })}
+									<span class="small muted">· {m.planning_answered({ count: f.answered })}</span>
+								</p>
+							{:else}
+								<ul class="tally">
+									{#each f.counts as c (c.option)}
+										<li><span>{c.option}</span><span class="n">{c.n}</span></li>
+									{/each}
+								</ul>
+							{/if}
+						</div>
+					{/each}
+				</section>
+			{/if}
+
+			{#if data.mobility.length}
+				<section class="card stack" aria-labelledby="planning-mobility">
+					<h2 id="planning-mobility">{m.planning_mobility()}</h2>
+					{#each data.mobility as mob (mob.direction)}
+						<div>
+							<h3>{mob.direction === 'to' ? m.travel_to() : m.travel_from()}</h3>
+							<ul class="tally">
+								{#each MODES.filter((x) => mob.counts[x] > 0) as mode (mode)}
+									<li>
+										<span class="mode"
+											>{#if mode !== 'none'}<Icon name={MODE_ICON[mode]} size={18} />{/if}{modeText(
+												mode
+											)}</span
+										><span class="n">{mob.counts[mode]}</span>
+									</li>
 								{/each}
 							</ul>
-						{/if}
-					</div>
-				{/each}
-			</section>
-		{/if}
-
-		{#if data.mobility.length}
-			<section class="card stack" aria-labelledby="planning-mobility">
-				<h2 id="planning-mobility">{m.planning_mobility()}</h2>
-				{#each data.mobility as mob (mob.direction)}
-					<div>
-						<h3>{mob.direction === 'to' ? m.travel_to() : m.travel_from()}</h3>
-						<ul class="plain counts">
-							{#each MODES.filter((x) => mob.counts[x] > 0) as mode (mode)}
-								<li><span>{modeText(mode)}</span><strong>{mob.counts[mode]}</strong></li>
-							{/each}
-						</ul>
-					</div>
-				{/each}
-				<a class="btn small align-start" href={resolve('/events/[id]/rides', { id: data.event.id })}
-					>{m.planning_to_rides()}</a
-				>
-			</section>
-		{/if}
+						</div>
+					{/each}
+					<a
+						class="btn small align-start"
+						href={resolve('/events/[id]/rides', { id: data.event.id })}
+						><Icon name="car" size={16} />{m.planning_to_rides()}</a
+					>
+				</section>
+			{/if}
+		</div>
 	</div>
 {/if}
 
@@ -167,48 +181,63 @@
 		margin: 0;
 	}
 
+	.card h2 {
+		font-size: var(--fs-headline);
+	}
+
 	h3 {
-		font-size: 1rem;
+		font-size: var(--fs-body);
+	}
+
+	.day {
+		gap: var(--space-3);
 	}
 
 	.day p {
 		margin: 0;
 	}
 
-	.numbers {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: var(--space-3) var(--space-2);
-		margin: 0;
+	.day + .day {
+		margin-top: var(--space-1);
 	}
 
-	@media (max-width: 30rem) {
-		.numbers {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
+	/* the day's numbers in one row: big figure, small word */
+	.numbers {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+		gap: var(--space-2);
+		margin: 0;
 	}
 
 	.numbers div {
 		display: flex;
 		flex-direction: column-reverse;
 		justify-content: flex-end;
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius);
+		background: var(--bg);
 	}
 
 	.numbers dt {
-		font-size: 0.8rem;
+		font-size: var(--fs-caption);
 		color: var(--text-muted);
 		line-height: 1.2;
 	}
 
 	.numbers dd {
 		margin: 0;
-		font-size: 1.5rem;
-		font-weight: 650;
+		font-size: var(--fs-headline);
+		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 	}
 
+	.day details > summary {
+		font-size: var(--fs-callout);
+		min-height: 2.25rem;
+	}
+
 	.who {
-		margin-top: var(--space-2);
+		margin-top: var(--space-1);
 	}
 
 	.time {
@@ -221,32 +250,28 @@
 	.facts {
 		display: grid;
 		gap: var(--space-1);
-		margin-top: var(--space-2);
-	}
-
-	.counts {
-		display: grid;
-		gap: var(--space-1);
 		margin-top: var(--space-1);
 	}
 
-	.counts li {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-3);
-		padding-bottom: var(--space-1);
-		border-bottom: 1px dashed var(--border);
+	.totals {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+		gap: var(--space-4);
+		align-items: start;
 	}
 
-	.counts strong {
-		font-variant-numeric: tabular-nums;
+	.tally {
+		margin-top: var(--space-1);
 	}
 
-	summary {
-		cursor: pointer;
-		min-height: var(--touch);
-		display: flex;
+	.mode {
+		display: inline-flex;
 		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.mode :global(svg) {
+		color: var(--text-muted);
 	}
 
 	.align-start {

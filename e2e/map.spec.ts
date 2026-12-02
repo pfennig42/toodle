@@ -75,6 +75,6 @@ test('the folded map shows the event and the chosen places; a click adds one', a
 	await page.screenshot({ path: testInfo.outputPath('map-picked.png'), fullPage: true });
 
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	await expect(page.locator('#registration').getByText(/Lindenplatz/)).toBeVisible();
 });

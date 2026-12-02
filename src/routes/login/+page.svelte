@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -52,8 +53,9 @@
 
 <svelte:head><title>{m.login_title()} · {m.app_name()}</title></svelte:head>
 
-<section class="card narrow stack">
+<section class="sheet">
 	{#if form && 'sent' in form && form.sent}
+		<span class="sheet-icon"><Icon name="mail" size={26} /></span>
 		<h1>{m.login_sent_title()}</h1>
 		<p>{m.login_sent_text({ email: form.sent })}</p>
 		<form method="post" action="?/code" class="stack" use:enhance={submit}>
@@ -74,18 +76,21 @@
 			{#if error}<p class="error" role="alert">{error}</p>{/if}
 			<button class="btn btn-primary" disabled={pending}>{m.login_submit()}</button>
 		</form>
-		<p class="muted">{m.login_sent_hint()}</p>
-		<p class="muted small">{m.login_sent_password_tip()}</p>
-		<form method="get">
-			{#if next}<input type="hidden" name="next" value={next} />{/if}
-			<button class="btn">{m.login_other_email()}</button>
-		</form>
+		<div class="sheet-foot stack-sm">
+			<p>{m.login_sent_hint()}</p>
+			<p class="caption">{m.login_sent_password_tip()}</p>
+			<form method="get">
+				{#if next}<input type="hidden" name="next" value={next} />{/if}
+				<button class="btn-plain">{m.login_other_email()}</button>
+			</form>
+		</div>
 	{:else if step === 'password'}
+		<span class="sheet-icon"><Icon name="user" size={26} /></span>
 		<h1>{m.login_title()}</h1>
 		<form method="get" class="who">
 			{#if next}<input type="hidden" name="next" value={next} />{/if}
 			<span class="address">{accountEmail}</span>
-			<button class="btn small">{m.login_change_email()}</button>
+			<button class="btn-plain">{m.login_change_email()}</button>
 		</form>
 
 		<form method="post" action="?/password" class="stack" use:enhance={submit}>
@@ -115,13 +120,14 @@
 			<button class="btn btn-primary" disabled={pending}>{m.login_submit()}</button>
 		</form>
 
-		<form method="post" action="?/link" class="alt" use:enhance={submit}>
+		<form method="post" action="?/link" class="sheet-foot alt" use:enhance={submit}>
 			<input type="hidden" name="next" value={next ?? ''} />
 			<input type="hidden" name="email" value={accountEmail} />
-			<button class="link-btn" disabled={pending}>{m.login_use_link()}</button>
-			<span class="muted small">{m.login_forgot_hint()}</span>
+			<button class="btn-plain" disabled={pending}>{m.login_use_link()}</button>
+			<span class="caption">{m.login_forgot_hint()}</span>
 		</form>
 	{:else}
+		<span class="sheet-icon"><Icon name="mail" size={26} /></span>
 		{#if data.event}
 			<h1>{m.login_welcome_title({ title: data.event.title })}</h1>
 			<p class="muted">{m.login_welcome_intro()}</p>
@@ -148,8 +154,8 @@
 		</form>
 		{#if data.event}
 			<!-- as prominent as logging in: most people only want to register (docs/konzept.md 5) -->
-			<div class="alt">
-				<span class="muted">{m.login_guest_question()}</span>
+			<div class="sheet-foot alt">
+				<span>{m.login_guest_question()}</span>
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
 				<a class="btn" href={guestHref}>{m.login_guest_link()}</a>
 			</div>
@@ -158,17 +164,13 @@
 </section>
 
 <style>
-	h1 {
-		margin: 0;
-	}
-
 	.who {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
-		padding: var(--space-2) var(--space-3);
+		padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 		border-radius: var(--radius);
 		background: var(--surface-2);
 	}
@@ -182,18 +184,12 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: var(--space-1);
-		padding-top: var(--space-3);
-		border-top: 1px solid var(--border);
-	}
-
-	.btn-primary {
-		align-self: flex-start;
+		gap: var(--space-2);
 	}
 
 	.code {
-		max-width: 10rem;
-		font-size: 1.4rem;
+		max-width: 11rem;
+		font-size: var(--fs-headline);
 		letter-spacing: 0.3em;
 		font-variant-numeric: tabular-nums;
 	}

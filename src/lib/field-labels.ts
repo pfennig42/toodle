@@ -1,5 +1,6 @@
 import { m } from './paraglide/messages.js';
 import type { FieldType } from './forms.js';
+import type { IconName } from './components/Icon.svelte';
 
 export function fieldTypeLabel(type: FieldType): string {
 	return {
@@ -14,15 +15,17 @@ export function fieldTypeLabel(type: FieldType): string {
 	}[type]();
 }
 
-export function fieldTypeIcon(type: FieldType): string {
-	return {
-		short_text: 'Aa',
-		long_text: '¶',
-		number: '#',
-		date: '▦',
-		single_choice: '◉',
-		multi_choice: '☑',
-		checkbox: '✓',
-		travel: '⇄'
-	}[type];
+export function fieldTypeIcon(type: FieldType): IconName {
+	return (
+		{
+			short_text: 'type-text',
+			long_text: 'type-long',
+			number: 'type-number',
+			date: 'calendar',
+			single_choice: 'type-single',
+			multi_choice: 'type-multi',
+			checkbox: 'type-check',
+			travel: 'car'
+		} as const
+	)[type];
 }

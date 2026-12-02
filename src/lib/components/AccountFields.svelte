@@ -4,6 +4,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import type { ContactOption } from '#lib/contacts.js';
 	import { contactName } from '#lib/labels.js';
+	import Avatar from './Avatar.svelte';
 
 	/**
 	 * Name and email at the top of the registration form: prefilled from the account and not
@@ -30,16 +31,15 @@
 	managers like Bitwarden attach themselves to name/email inputs – which broke hydration.
 -->
 <div class="account">
-	<dl>
-		<div class="field">
-			<dt>{m.field_name()}</dt>
-			<dd class="value">{name}</dd>
-		</div>
-		<div class="field">
-			<dt>{m.field_email()}</dt>
-			<dd class="value">{email}</dd>
-		</div>
-	</dl>
+	<div class="who">
+		<Avatar {name} size={40} />
+		<dl>
+			<dt class="visually-hidden">{m.field_name()}</dt>
+			<dd class="name">{name}</dd>
+			<dt class="visually-hidden">{m.field_email()}</dt>
+			<dd class="email">{email}</dd>
+		</dl>
+	</div>
 	{#if shownContacts.length}
 		<!-- just a line of text: how others reach you, from the profile like name and e-mail -->
 		<p class="contacts small">
@@ -49,7 +49,7 @@
 			{/each}
 		</p>
 	{/if}
-	<p class="muted small">
+	<p class="caption">
 		{m.account_fields_hint()}
 		{#if !example}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
@@ -61,14 +61,33 @@
 <style>
 	.account {
 		display: grid;
-		gap: var(--space-1);
+		gap: var(--space-2);
+	}
+
+	.who {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
 	}
 
 	dl {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-		gap: var(--space-3);
 		margin: 0;
+		min-width: 0;
+	}
+
+	dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.name {
+		font-weight: 600;
+	}
+
+	.email {
+		color: var(--text-muted);
+		font-size: var(--fs-callout);
 	}
 
 	p {
@@ -88,22 +107,5 @@
 		content: '·';
 		margin: 0 0.4em;
 		color: var(--text-muted);
-	}
-
-	dt {
-		font-weight: 500;
-	}
-
-	/* looks like a prefilled field, but is plain text */
-	.value {
-		margin: 0;
-		padding: 0.6rem 0.75rem;
-		min-height: var(--touch);
-		display: flex;
-		align-items: center;
-		border-radius: var(--radius);
-		background: var(--surface-2);
-		color: var(--text-muted);
-		overflow-wrap: anywhere;
 	}
 </style>

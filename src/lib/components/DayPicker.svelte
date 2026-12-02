@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon, { type IconName } from './Icon.svelte';
 	import { dayLabel } from '#lib/attendance-labels.js';
 	import type { DayAnswer, DayAnswers } from '#lib/attendance.js';
 
@@ -28,24 +29,23 @@
 		maybe: m.day_maybe,
 		no: m.day_no
 	};
-	const symbol: Record<DayAnswer, string> = { yes: '✓', maybe: '?', no: '✗' };
+	const symbol: Record<DayAnswer, IconName> = { yes: 'check', maybe: 'question', no: 'x' };
 </script>
 
 <fieldset class="days" aria-describedby={error ? 'days-error' : undefined}>
 	<legend>{legend}</legend>
-	<p class="small muted">{m.days_hint()}</p>
 	<div class="grid" style:--cols={options.length}>
 		<span></span>
 		{#each options as o (o)}
-			<span class="head small muted" aria-hidden="true">{symbol[o]}</span>
+			<span class="head" aria-hidden="true">{label[o]()}</span>
 		{/each}
 		{#each days as day (day)}
 			<span class="day">{dayLabel(day)}</span>
 			{#each options as o (o)}
-				<label class="choice {o}">
+				<label class="cell {o}">
 					<input type="radio" name={`day_${day}`} value={o} bind:group={value[day]} />
 					<span class="visually-hidden">{dayLabel(day)}: {label[o]()}</span>
-					<span class="mark" aria-hidden="true">{symbol[o]}</span>
+					<Icon name={symbol[o]} size={20} stroke={2.4} />
 				</label>
 			{/each}
 		{/each}
@@ -55,48 +55,62 @@
 
 <style>
 	.days {
-		margin: 0;
-		padding: 0;
-		border: 0;
 		display: grid;
 		gap: var(--space-2);
 	}
 
 	legend {
-		padding: 0;
 		margin-bottom: var(--space-1);
-		font-weight: 600;
-	}
-
-	p {
-		margin: 0;
 	}
 
 	.grid {
 		display: grid;
-		grid-template-columns: minmax(6rem, max-content) repeat(var(--cols), var(--touch));
-		gap: var(--space-1) var(--space-2);
+		grid-template-columns: minmax(5.5rem, max-content) repeat(
+				var(--cols),
+				minmax(var(--touch), 4.5rem)
+			);
+		gap: var(--space-2);
 		align-items: center;
 	}
 
+	/* column heads: „dabei · unklar · nicht da“ – the words, not a legend to decode */
 	.head {
+		font-size: var(--fs-caption);
+		color: var(--text-muted);
 		text-align: center;
+		line-height: 1.2;
 	}
 
-	.choice {
+	.day {
+		font-weight: 500;
+	}
+
+	.cell {
 		position: relative;
 		display: grid;
 		place-items: center;
-		width: var(--touch);
 		height: var(--touch);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		cursor: pointer;
-		font-weight: 700;
+		background: var(--surface);
 		color: var(--text-muted);
+		cursor: pointer;
+		transition:
+			background-color var(--dur) var(--ease),
+			border-color var(--dur) var(--ease),
+			color var(--dur) var(--ease),
+			transform var(--dur) var(--ease);
 	}
 
-	.choice input {
+	.cell:hover {
+		border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+	}
+
+	.cell:active {
+		transform: scale(0.94);
+	}
+
+	.cell input {
 		position: absolute;
 		opacity: 0;
 		inset: 0;
@@ -104,26 +118,36 @@
 		cursor: pointer;
 	}
 
-	.choice:has(input:focus-visible) {
+	.cell:has(input:focus-visible) {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
 
-	.choice.yes:has(input:checked) {
+	.cell:has(input:checked) :global(svg) {
+		animation: pop 0.22s var(--ease);
+	}
+
+	.cell.yes:has(input:checked) {
 		background: var(--accent);
 		border-color: var(--accent);
 		color: var(--accent-text);
 	}
 
-	.choice.maybe:has(input:checked) {
-		background: color-mix(in srgb, var(--coral) 25%, var(--surface));
-		border-color: var(--coral);
-		color: var(--text);
+	.cell.maybe:has(input:checked) {
+		background: var(--highlight-soft);
+		border-color: var(--highlight);
+		color: var(--highlight);
 	}
 
-	.choice.no:has(input:checked) {
+	.cell.no:has(input:checked) {
 		background: var(--surface-2);
 		border-color: var(--text-muted);
 		color: var(--text);
+	}
+
+	@keyframes pop {
+		from {
+			transform: scale(0.6);
+		}
 	}
 </style>

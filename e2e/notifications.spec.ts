@@ -119,11 +119,8 @@ test('confirmation, ride hints, ride links, reminders and unsubscribing', async 
 	await ready(leaPage);
 	await expect(leaPage.getByRole('checkbox', { name: /Mitfahr-Hinweise/ })).not.toBeChecked();
 	await expect(leaPage.getByRole('checkbox', { name: 'Anmeldebestätigungen' })).toBeChecked();
+	// saved right away, like a switch in the system settings
 	await leaPage.getByRole('checkbox', { name: /Erinnerungen/ }).uncheck();
-	await leaPage
-		.locator('form', { has: leaPage.getByRole('checkbox', { name: /Erinnerungen/ }) })
-		.getByRole('button', { name: 'Speichern' })
-		.click();
 	await expect(leaPage.getByRole('status').filter({ hasText: 'Gespeichert' })).toBeVisible();
 	await leaPage.reload();
 	await expect(leaPage.getByRole('checkbox', { name: /Erinnerungen/ })).not.toBeChecked();

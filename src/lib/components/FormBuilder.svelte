@@ -12,6 +12,7 @@
 		type FieldType,
 		type TravelDirection
 	} from '#lib/forms.js';
+	import Icon from './Icon.svelte';
 	import { fieldTypeIcon, fieldTypeLabel } from '#lib/field-labels.js';
 	import FormPreview from './FormPreview.svelte';
 
@@ -236,25 +237,29 @@
 <input type="hidden" name="fields" value={serialized} />
 
 <div class="head">
-	<div class="segmented" role="group" aria-label={m.builder_views()}>
-		<button type="button" aria-pressed={view === 'edit'} onclick={() => (view = 'edit')}
-			>{m.builder_view_edit()}</button
-		>
-		<button type="button" aria-pressed={view === 'preview'} onclick={() => (view = 'preview')}
-			>{m.builder_view_preview()}</button
-		>
-	</div>
+	<!-- one button that switches: see it like a guest, then back to editing -->
+	<button
+		type="button"
+		class="btn small"
+		onclick={() => (view = view === 'edit' ? 'preview' : 'edit')}
+		><Icon name={view === 'edit' ? 'eye' : 'edit'} size={16} />{view === 'edit'
+			? m.builder_view_preview()
+			: m.builder_view_edit()}</button
+	>
 </div>
 
 {#if view === 'preview'}
-	<p class="muted small preview-title">{m.builder_preview_title()}</p>
+	<p class="caption preview-title">{m.builder_preview_title()}</p>
 	<FormPreview travel={preview.travel} questions={preview.questions} />
 {:else}
 	{#snippet given(title: string, type: FieldType)}
 		<!-- always part of the form (prefilled / optional), nothing to set up -->
 		<li class="item given">
-			<p class="item-title">{title}</p>
-			<p class="muted small">{fieldTypeLabel(type)}</p>
+			<span class="given-icon"><Icon name="lock" size={16} /></span>
+			<span>
+				<span class="item-title">{title}</span>
+				<span class="caption">{fieldTypeLabel(type)} · {m.builder_given()}</span>
+			</span>
 		</li>
 	{/snippet}
 
@@ -271,15 +276,15 @@
 						{travelOn ? m.builder_travel_benefit() : m.builder_travel_off_hint()}
 					</p>
 				</div>
-				<label class="switch">
-					<input type="checkbox" role="switch" bind:checked={travelOn} />
+				<label class="switch-label">
+					<input type="checkbox" class="switch" role="switch" bind:checked={travelOn} />
 					<span class="visually-hidden">{m.builder_travel_toggle()}</span>
 				</label>
 			</div>
 			{#if travelOn}
 				<button
 					type="button"
-					class="link-btn"
+					class="btn-plain"
 					aria-expanded={open === 'travel'}
 					onclick={() => (open = open === 'travel' ? null : 'travel')}
 					>{m.builder_customize()}</button
@@ -312,7 +317,7 @@
 							</div>
 						</fieldset>
 						<label class="field">
-							<span>{m.builder_guest_help()} <span class="muted">({m.optional()})</span></span>
+							<span>{m.builder_guest_help()} <span class="optional">({m.optional()})</span></span>
 							<input bind:value={travel.help} maxlength="500" />
 						</label>
 						<label class="check">
@@ -335,7 +340,7 @@
 				<!-- the header toggles: click to open, click again to close -->
 				<button
 					type="button"
-					class="row"
+					class="q-row"
 					aria-expanded={open === q.key}
 					onclick={() => {
 						if (open === q.key) {
@@ -354,7 +359,7 @@
 						{#if problems[q.key] && open !== q.key}<span class="error small">{problems[q.key]}</span
 							>{/if}
 					</span>
-					<span class="chevron" aria-hidden="true">›</span>
+					<span class="chevron"><Icon name="chevron-right" size={18} /></span>
 				</button>
 				{#if open === q.key}
 					<div class="editor">
@@ -375,7 +380,7 @@
 									bind:value={q.optionsText}
 									rows="4"
 									placeholder={m.builder_options_placeholder()}></textarea>
-								<span class="muted small">{m.builder_choices_hint()}</span>
+								<span class="hint-text">{m.builder_choices_hint()}</span>
 							</label>
 						{/if}
 						{#if problems[q.key]}<p class="error small" role="alert">{problems[q.key]}</p>{/if}
@@ -386,7 +391,9 @@
 						{#if q.showHelp}
 							<div class="removable">
 								<label class="field">
-									<span>{m.builder_guest_help()} <span class="muted">({m.optional()})</span></span>
+									<span
+										>{m.builder_guest_help()} <span class="optional">({m.optional()})</span></span
+									>
 									<input
 										id="help-{q.key}"
 										bind:value={q.help}
@@ -396,10 +403,10 @@
 								</label>
 								<button
 									type="button"
-									class="icon-btn remove"
+									class="btn-icon remove"
 									onclick={() => removeHelp(q)}
 									aria-label={m.builder_remove_help()}
-									title={m.builder_remove_help()}>✕</button
+									title={m.builder_remove_help()}><Icon name="close" size={18} /></button
 								>
 							</div>
 						{/if}
@@ -420,7 +427,9 @@
 										/>
 									</label>
 									<label class="field">
-										<span>{m.builder_link_text()} <span class="muted">({m.optional()})</span></span>
+										<span
+											>{m.builder_link_text()} <span class="optional">({m.optional()})</span></span
+										>
 										<input
 											bind:value={link.text}
 											maxlength="120"
@@ -430,10 +439,10 @@
 								</div>
 								<button
 									type="button"
-									class="icon-btn remove"
+									class="btn-icon remove"
 									onclick={() => removeLink(q, li)}
 									aria-label={m.builder_remove_link()}
-									title={m.builder_remove_link()}>✕</button
+									title={m.builder_remove_link()}><Icon name="close" size={18} /></button
 								>
 							</div>
 						{/each}
@@ -442,17 +451,19 @@
 								{#if !q.showHelp}
 									<button
 										type="button"
-										class="extra"
+										class="btn-plain"
 										id="add-help-{q.key}"
-										onclick={() => addHelp(q)}>+ {m.builder_add_help()}</button
+										onclick={() => addHelp(q)}
+										><Icon name="plus" size={16} stroke={2.2} />{m.builder_add_help()}</button
 									>
 								{/if}
 								{#if q.links.length < MAX_LINKS}
 									<button
 										type="button"
-										class="extra"
+										class="btn-plain"
 										id="add-link-{q.key}"
-										onclick={() => addLink(q)}>+ {m.builder_add_link()}</button
+										onclick={() => addLink(q)}
+										><Icon name="plus" size={16} stroke={2.2} />{m.builder_add_link()}</button
 									>
 								{/if}
 							</div>
@@ -461,23 +472,23 @@
 							<span class="tools">
 								<button
 									type="button"
-									class="icon-btn"
+									class="btn-icon"
 									onclick={() => move(i, -1)}
 									disabled={i === 0}
 									aria-label={m.builder_move_up()}
-									title={m.builder_move_up()}>↑</button
+									title={m.builder_move_up()}><Icon name="arrow-up" size={18} /></button
 								>
 								<button
 									type="button"
-									class="icon-btn"
+									class="btn-icon"
 									onclick={() => move(i, 1)}
 									disabled={i === questions.length - 1}
 									aria-label={m.builder_move_down()}
-									title={m.builder_move_down()}>↓</button
+									title={m.builder_move_down()}><Icon name="arrow-down" size={18} /></button
 								>
 								<button
 									type="button"
-									class="link-btn danger"
+									class="btn-plain danger"
 									onclick={() => {
 										questions.splice(i, 1);
 										open = null;
@@ -497,17 +508,17 @@
 	</ul>
 
 	{#if questions.length + 1 < MAX_FIELDS}
-		<details class="add" bind:open={adding}>
-			<summary>+ {m.builder_add()}</summary>
+		<details class="add plain" bind:open={adding}>
+			<summary><Icon name="plus" size={18} stroke={2.2} />{m.builder_add()}</summary>
 			<p class="add-title">{m.builder_add_title()}</p>
 			<ul class="types">
 				{#each QUESTION_TYPES as type (type)}
 					<li>
 						<button type="button" class="type" onclick={() => add(type)}>
-							<span class="type-icon" aria-hidden="true">{fieldTypeIcon(type)}</span>
+							<span class="type-icon"><Icon name={fieldTypeIcon(type)} size={20} /></span>
 							<span class="type-text">
 								<span class="type-name">{fieldTypeLabel(type)}</span>
-								<span class="muted small">{EXAMPLES[type as Exclude<FieldType, 'travel'>]()}</span>
+								<span class="caption">{EXAMPLES[type as Exclude<FieldType, 'travel'>]()}</span>
 							</span>
 						</button>
 					</li>
@@ -520,12 +531,17 @@
 {#if finishLabel}
 	<!-- creating an event: just one clear way forward -->
 	<div class="finish">
-		<button class="btn btn-go" disabled={saving} onclick={check}>{finishLabel}</button>
+		<button class="btn btn-primary btn-go" disabled={saving} onclick={check}
+			>{finishLabel}<Icon name="arrow-right" size={18} /></button
+		>
 	</div>
 {:else}
 	<div class="save-bar" class:dirty>
-		<span class="small muted" role="status"
-			>{dirty ? m.builder_unsaved() : m.builder_all_saved()}</span
+		<span class="small" role="status"
+			>{#if dirty}<span class="dot" aria-hidden="true"></span>{m.builder_unsaved()}{:else}<Icon
+					name="check"
+					size={16}
+				/>{m.builder_all_saved()}{/if}</span
 		>
 		<button class="btn btn-primary" disabled={!dirty || saving} onclick={check}>{m.save()}</button>
 	</div>
@@ -541,12 +557,32 @@
 		margin-bottom: var(--space-4);
 	}
 
+	/* name and e-mail: always there, nothing to set up – quiet, with a lock */
 	.given {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
 		padding-block: var(--space-3);
 	}
 
-	.given p {
-		margin: 0;
+	.given > span:last-child {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.given .item-title {
+		font-weight: 500;
+		color: var(--text-muted);
+	}
+
+	.given-icon {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--radius-sm);
+		background: var(--surface-2);
+		color: var(--text-muted);
 	}
 
 	.preview-title {
@@ -558,11 +594,11 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--separator);
 	}
 
 	.item {
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--separator);
 	}
 
 	/* only what is being edited gets weight */
@@ -572,7 +608,7 @@
 		border: 0;
 		border-radius: var(--radius);
 		background: var(--surface);
-		box-shadow: 0 2px 16px rgb(0 0 0 / 0.08);
+		box-shadow: var(--shadow-2);
 	}
 
 	.item-title {
@@ -605,7 +641,7 @@
 		color: var(--text-muted);
 	}
 
-	.row {
+	.q-row {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -628,19 +664,11 @@
 		min-width: 0;
 	}
 
-	.chevron {
-		display: inline-block;
-		transition: transform 0.15s;
-		color: var(--text-muted);
-		font-size: 1.4rem;
-		line-height: 1;
-	}
-
-	.row[aria-expanded='true'] .chevron {
+	.q-row[aria-expanded='true'] .chevron {
 		transform: rotate(90deg);
 	}
 
-	.row:hover .chevron {
+	.q-row:hover .chevron {
 		color: var(--text);
 	}
 
@@ -673,44 +701,6 @@
 		gap: var(--space-1);
 	}
 
-	.icon-btn {
-		min-width: var(--touch);
-		min-height: var(--touch);
-		border: 0;
-		border-radius: var(--radius);
-		background: none;
-		color: var(--text-muted);
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.icon-btn:hover:not(:disabled) {
-		background: var(--surface-2);
-		color: var(--text);
-	}
-
-	.icon-btn:disabled {
-		opacity: 0.35;
-		cursor: default;
-	}
-
-	.link-btn {
-		min-height: var(--touch);
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--accent);
-		font: inherit;
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
-		cursor: pointer;
-	}
-
-	.link-btn.danger {
-		margin-left: var(--space-2);
-		color: var(--danger);
-	}
-
 	.plain-set {
 		margin: 0;
 		padding: 0;
@@ -729,46 +719,11 @@
 		gap: var(--space-4);
 	}
 
-	.check {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: var(--touch);
-		cursor: pointer;
-	}
-
-	.check input {
-		width: 1.2rem;
-		height: 1.2rem;
-		accent-color: var(--accent);
-	}
-
 	/* optional extras of a question: clearly buttons, but quieter than the main actions */
 	.extras {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	.extra {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--touch);
-		padding: 0 var(--space-4);
-		border: 1px dashed var(--border);
-		border-radius: 999px;
-		background: none;
-		color: var(--accent);
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.extra:hover,
-	.extra:focus-visible {
-		border-style: solid;
-		border-color: var(--accent);
-		background: var(--accent-soft);
 	}
 
 	/* a field (or pair of fields) with its remove button at the end */
@@ -795,21 +750,6 @@
 	/* adding a question: a gentle menu, no toolbox */
 	.add {
 		margin-top: var(--space-3);
-	}
-
-	.add summary {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--touch);
-		padding: 0 var(--space-1);
-		color: var(--accent);
-		font-weight: 600;
-		cursor: pointer;
-		list-style: none;
-	}
-
-	.add summary::-webkit-details-marker {
-		display: none;
 	}
 
 	.add[open] summary {
@@ -868,10 +808,9 @@
 		flex-shrink: 0;
 		width: 2.25rem;
 		height: 2.25rem;
-		border-radius: 0.5rem;
-		background: var(--surface-2);
+		border-radius: var(--radius-sm);
+		background: var(--accent-soft);
 		color: var(--accent);
-		font-weight: 700;
 	}
 
 	.type-text {
@@ -884,97 +823,83 @@
 		font-weight: 600;
 	}
 
-	.switch {
+	.finish {
+		margin-top: var(--space-6);
+	}
+
+	.chevron {
+		display: inline-flex;
+		color: var(--text-muted);
+		transition: transform var(--dur) var(--ease);
+	}
+
+	.btn-icon:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	.btn-plain.danger {
+		margin-left: var(--space-2);
+	}
+
+	.switch-label {
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--touch);
 		cursor: pointer;
 	}
 
-	.switch input {
-		appearance: none;
-		position: relative;
-		flex-shrink: 0;
-		width: 2.8rem;
-		height: 1.6rem;
-		margin: 0;
-		border-radius: 999px;
-		background: var(--surface-2);
-		border: 1px solid var(--border);
-		cursor: pointer;
-		transition: background 0.15s;
-	}
-
-	.switch input::after {
-		content: '';
-		position: absolute;
-		top: 0.15rem;
-		left: 0.15rem;
-		width: 1.2rem;
-		height: 1.2rem;
-		border-radius: 50%;
-		background: var(--text-muted);
-		transition: transform 0.15s;
-	}
-
-	.switch input:checked {
-		background: var(--accent);
-		border-color: var(--accent);
-	}
-
-	.switch input:checked::after {
-		transform: translateX(1.2rem);
-		background: var(--accent-text);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.chevron,
-		.switch input,
-		.switch input::after {
-			transition: none;
-		}
-	}
-
-	.finish {
-		margin-top: var(--space-6);
+	.add summary {
+		display: inline-flex;
+		color: var(--accent);
+		font-weight: 600;
 	}
 
 	.btn-go {
 		min-width: 9rem;
-		background: var(--accent);
-		border-color: var(--accent);
-		color: var(--accent-text);
-		font-weight: 600;
 	}
 
-	.btn-go:hover:not(:disabled) {
-		filter: brightness(1.06);
-	}
-
+	/* quiet while everything is saved; raised and sticky as soon as something changed */
 	.save-bar {
-		position: sticky;
-		bottom: var(--space-3);
-		z-index: 5;
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
 		gap: var(--space-3);
 		margin-top: var(--space-6);
-		padding: var(--space-3) var(--space-4);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--surface);
-		box-shadow: 0 4px 20px rgb(0 0 0 / 0.08);
+		padding: var(--space-2) 0;
+		color: var(--text-muted);
+	}
+
+	.save-bar > span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
 	}
 
 	.save-bar.dirty {
-		border-color: var(--accent);
+		position: sticky;
+		bottom: var(--space-3);
+		z-index: 5;
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+		border-radius: var(--radius-lg);
+		background: var(--surface);
+		box-shadow: var(--shadow-3);
+		color: var(--text);
+		animation: fade-up 0.25s var(--ease);
+	}
+
+	.dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+		background: var(--highlight);
 	}
 
 	/* Always the same position: if the bar moved when a field loses focus,
 	   a tap on "Save" could land next to the button. */
 	@media (max-width: 40rem) {
-		.save-bar {
+		.save-bar.dirty {
 			bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + var(--space-2));
 		}
 	}

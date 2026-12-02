@@ -176,7 +176,7 @@
 	<fieldset class="form-section">
 		<legend>{m.event_where()}</legend>
 		<label class="field">
-			<span>{m.event_location_name()} <span class="muted">({m.optional()})</span></span>
+			<span>{m.event_location_name()} <span class="optional">({m.optional()})</span></span>
 			<input
 				name="locationName"
 				maxlength="150"
@@ -197,14 +197,14 @@
 		<div class="stack">
 			<div class="when">
 				<label class="field">
-					<span>{m.event_deadline()} <span class="muted">({m.optional()})</span></span>
+					<span>{m.event_deadline()} <span class="optional">({m.optional()})</span></span>
 					<input type="date" name="deadlineDate" bind:value={v.deadlineDate} max={endDate} />
 				</label>
 				{@render timeField('deadlineTime', m.event_deadline())}
 				{#if has('deadline')}<span class="error small full">{m.event_error_deadline()}</span>{/if}
 			</div>
 			<label class="field">
-				<span>{m.event_capacity()} <span class="muted">({m.optional()})</span></span>
+				<span>{m.event_capacity()} <span class="optional">({m.optional()})</span></span>
 				<input
 					type="number"
 					name="capacity"
@@ -220,20 +220,20 @@
 
 	<fieldset class="form-section">
 		<legend>{m.event_rides_visibility()}</legend>
-		<div class="visibility">
+		<div class="choices">
 			{#each RIDE_VISIBILITIES as option (option)}
 				{@const [label, hint] = visibilityText[option]}
-				<label class="option">
+				<label class="choice">
 					<input type="radio" name="rideVisibility" value={option} bind:group={v.rideVisibility} />
 					<span>
 						<strong>{label()}</strong>
-						<span class="muted small">{hint()}</span>
+						<small>{hint()}</small>
 					</span>
 				</label>
 			{/each}
 		</div>
 		{#if suggestMatched}
-			<div class="suggest small" role="status">
+			<div class="suggest callout callout-highlight" role="status">
 				<p>{m.event_visibility_large({ count: LARGE_EVENT })}</p>
 				<button type="button" class="btn small" onclick={() => (v.rideVisibility = 'matched')}
 					>{m.event_visibility_large_action()}</button
@@ -241,9 +241,9 @@
 			</div>
 		{/if}
 		{#if askWiden}
-			<label class="option confirm">
+			<label class="check confirm">
 				<input type="checkbox" name="confirmWiden" required />
-				<span class="small">{m.event_visibility_widen_confirm()}</span>
+				<span>{m.event_visibility_widen_confirm()}</span>
 			</label>
 		{/if}
 		{#if has('visibility_widen')}<span class="error small">{m.event_error_visibility_widen()}</span
@@ -253,10 +253,10 @@
 	<fieldset class="form-section">
 		<legend>{m.event_attendees()}</legend>
 		<p class="muted small">{m.event_attendees_hint()}</p>
-		<div class="visibility">
+		<div class="choices">
 			{#each ATTENDEE_VISIBILITIES as option (option)}
 				{@const [label, hint] = attendeesText[option]}
-				<label class="option">
+				<label class="choice">
 					<input
 						type="radio"
 						name="attendeeVisibility"
@@ -265,15 +265,15 @@
 					/>
 					<span>
 						<strong>{label()}</strong>
-						<span class="muted small">{hint()}</span>
+						<small>{hint()}</small>
 					</span>
 				</label>
 			{/each}
 		</div>
 		{#if askWidenAttendees}
-			<label class="option confirm">
+			<label class="check confirm">
 				<input type="checkbox" name="confirmWidenAttendees" required />
-				<span class="small">{m.event_attendees_widen_confirm()}</span>
+				<span>{m.event_attendees_widen_confirm()}</span>
 			</label>
 		{/if}
 		{#if has('attendees_widen')}<span class="error small">{m.event_error_attendees_widen()}</span
@@ -295,18 +295,16 @@
 	</label>
 
 	<label class="field">
-		<span>{m.event_description()} <span class="muted">({m.optional()})</span></span>
+		<span>{m.event_description()} <span class="optional">({m.optional()})</span></span>
 		<textarea name="description" rows="6" maxlength="5000" bind:value={v.description}></textarea>
 		<span class="muted small">{m.event_description_hint()}</span>
 	</label>
 
 	{#if offerNotify}
-		<label class="option confirm">
+		<label class="check confirm">
 			<input type="checkbox" name="notifyParticipants" checked />
-			<span class="small">
-				{m.event_notify_participants({ count: registrations })}
-				<span class="muted">{m.event_notify_participants_hint()}</span>
-			</span>
+			<span>{m.event_notify_participants({ count: registrations })}</span>
+			<small class="hint-text">{m.event_notify_participants_hint()}</small>
 		</label>
 	{/if}
 
@@ -358,58 +356,21 @@
 		grid-column: 1 / -1;
 	}
 
-	.visibility {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-	}
-
-	.option {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--space-3);
-		padding: var(--space-3);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		cursor: pointer;
-	}
-
-	.option:has(input:checked) {
-		border-color: var(--accent);
-		background: var(--accent-soft);
-	}
-
-	.option input {
-		width: 1.25rem;
-		height: 1.25rem;
-		margin: 0.1rem 0 0;
-		flex-shrink: 0;
-		accent-color: var(--accent);
-	}
-
-	.option > span {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-
-	.option.confirm {
-		border-color: var(--coral);
-	}
-
 	.suggest {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
-		padding: var(--space-3);
-		border-radius: var(--radius);
-		background: var(--surface-2);
 	}
 
 	.suggest p {
 		margin: 0;
 		flex: 1 1 16rem;
+	}
+	.confirm {
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		background: var(--highlight-soft);
 	}
 </style>

@@ -94,7 +94,7 @@ test('participants find and connect rides; organizers assign them', async ({
 	await expect(seekers.first()).toContainText('über Waldheim Bahnhof');
 	await expect(seekers.filter({ hasText: 'Lea' })).toContainText('Fährt bei Anna mit');
 	await seekers.first().getByRole('button', { name: 'Ich nehme Tim mit' }).click();
-	await expect(anna.locator('.highlight').getByText('Tim')).toBeVisible();
+	await expect(anna.locator('.together').getByText('Tim')).toBeVisible();
 	// One tap: car is full now
 	await anna.getByRole('button', { name: 'Kein Platz frei' }).click();
 	await expect(anna.getByRole('button', { name: 'Kein Platz frei' })).toHaveAttribute(
@@ -110,7 +110,7 @@ test('participants find and connect rides; organizers assign them', async ({
 		tim.getByText('Sprecht Treffpunkt und Uhrzeit direkt miteinander ab:')
 	).toBeVisible();
 	await tim.screenshot({ path: testInfo.outputPath('03-passenger.png'), fullPage: true });
-	await tim.locator('.highlight').getByRole('button', { name: 'Doch nicht mitfahren' }).click();
+	await tim.locator('.together').getByRole('button', { name: 'Doch nicht mitfahren' }).click();
 	await expect(tim.getByText('Du fährst bei Anna mit')).toHaveCount(0);
 
 	// Organizer: Tim is open again → assign him manually

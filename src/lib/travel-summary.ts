@@ -1,13 +1,15 @@
 import { m } from './paraglide/messages.js';
 import { formatDateTime } from './datetime.js';
 import type { CarStatus, TravelMode } from './registration.js';
+import type { IconName } from './components/Icon.svelte';
 
-export const MODE_ICON: Record<TravelMode, string> = {
-	car: '🚗',
-	flexible: '🔄',
-	transit: '🚆',
-	seeking: '🙋',
-	undecided: '🤷'
+/** Icon per way of travelling (see Icon.svelte) */
+export const MODE_ICON: Record<TravelMode, IconName> = {
+	car: 'car',
+	flexible: 'swap',
+	transit: 'train',
+	seeking: 'hand',
+	undecided: 'shrug'
 };
 
 export function modeLabel(mode: TravelMode): string {

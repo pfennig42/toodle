@@ -80,7 +80,7 @@ test('guests register without an account – name and e-mail at the end', async 
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
 	// registered, logged in on this device, all info by mail – no confirmation step
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	await expect(
 		page.getByText(`Wir haben dir alle Infos zur Veranstaltung an ${email} geschickt.`)
 	).toBeVisible();
@@ -94,7 +94,7 @@ test('guests register without an account – name and e-mail at the end', async 
 
 	// the device stays logged in: rides view and editing work like for everybody
 	await page.reload();
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	await page
 		.getByRole('link', { name: /Mitfahr/ })
 		.first()
@@ -116,7 +116,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	await page.getByLabel('E-Mail', { exact: true }).fill(kim.email);
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	await expect(page.getByText(/gibt es schon ein Konto/)).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Mit dieser E-Mail anmelden' })).toBeVisible();
 	// not logged in: no rides view here, the account's name is untouched
@@ -130,7 +130,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	// the account's owner sees the registration
 	const ownerPage = await ownerCtx.newPage();
 	await ownerPage.goto(`/e/${slug}`);
-	await expect(ownerPage.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(ownerPage.getByText('Du bist dabei!')).toBeVisible();
 
 	// a second time with the same address: it can't be changed without logging in
 	await startAsGuest(page, slug);
@@ -170,7 +170,7 @@ test('the real owner of a guest address takes the account over by magic link', a
 	await page.getByLabel('Name', { exact: true }).fill('Fremde Person');
 	await page.getByLabel('E-Mail', { exact: true }).fill(email);
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	setPassword(userByEmail(email)!.id, 'fremdes-passwort');
 
 	// the owner logs in by magic link
@@ -195,6 +195,6 @@ test('the real owner of a guest address takes the account over by magic link', a
 	await expect(page.getByRole('button', { name: 'Weiter', exact: true })).toBeVisible();
 	// the registration itself stays with the account
 	await owner.goto(`/e/${slug}`);
-	await expect(owner.getByText('✓ Du bist dabei!')).toBeVisible();
+	await expect(owner.getByText('Du bist dabei!')).toBeVisible();
 	await owner.close();
 });

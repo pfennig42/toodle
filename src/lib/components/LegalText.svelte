@@ -22,7 +22,7 @@
 			{/each}
 		</section>
 	{/each}
-	<p class="muted small">{page.updated}</p>
+	<p class="caption">{page.updated}</p>
 </article>
 
 <style>
@@ -31,8 +31,13 @@
 		margin-inline: auto;
 	}
 
+	h2 {
+		font-size: var(--fs-subhead);
+	}
+
 	.intro {
-		font-size: 1.05rem;
+		font-size: var(--fs-subhead);
+		color: var(--text-muted);
 	}
 
 	section {
