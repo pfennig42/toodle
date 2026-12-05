@@ -56,6 +56,12 @@ for (const scheme of schemes) {
 				fields: [{ type: 'travel', label: 'Anreise', config: { directions: ['to', 'from'] } }]
 			});
 			await page.goto(`/e/${slug}`);
+			// the dates (relative to today) wrap onto one or two lines – the same height every day
+			await page
+				.locator('.facts li:first-child')
+				.evaluate((el: HTMLElement) =>
+					Object.assign(el.style, { height: '4.5rem', overflow: 'hidden' })
+				);
 			await snap(page, `event-${scheme}`, ['.facts li:first-child', '.days']);
 		});
 	});

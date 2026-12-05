@@ -7,7 +7,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 test('the start page shows the idea and leads to a working example – nothing is saved', async ({
 	page
 }) => {
-	// a still picture, so the people in it stay where they are
+	// the film waits for a tap on play instead of loading
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto('/');
 	await ready(page);
@@ -16,14 +16,11 @@ test('the start page shows the idea and leads to a working example – nothing i
 			name: 'Anmeldung für Veranstaltungen, mit Fahrgemeinschaften gleich dabei.'
 		})
 	).toBeVisible();
-	await expect(page.getByRole('group', { name: /Zwei Autos fahren los/ })).toBeVisible();
-	// the people in the picture can be tapped – and lead into the example as themselves
-	await page.getByRole('button', { name: 'Jonas', exact: true }).click();
-	await expect(page.getByText('fährt, drei Plätze frei. Nimmt Lena und Mia mit.')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Im Beispiel ansehen' })).toHaveAttribute(
-		'href',
-		'/demo?as=jonas'
-	);
+	// the film in the page's language, with what happens in it for screen readers
+	const film = page.getByRole('figure').locator('video');
+	await expect(film).toHaveAttribute('aria-label', /Anne legt ein Weinfest an/);
+	await expect(film).toHaveAttribute('poster', /\/video\/demo-de-light-\w+\.jpg$/);
+	expect((await page.request.get((await film.getAttribute('poster'))!)).ok()).toBe(true);
 	// shared links get a title and the picture
 	await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/og\.png$/);
 	expect((await page.request.get('/og.png')).ok()).toBe(true);

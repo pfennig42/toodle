@@ -910,7 +910,11 @@ async function openerOut(page: Page) {
 	await page.evaluate(() => {
 		const open = document.querySelector('#vend.open');
 		open
-			?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-in', fill: 'forwards' })
+			?.animate([{ opacity: 1 }, { opacity: 0 }], {
+				duration: 700,
+				easing: 'ease-in',
+				fill: 'forwards'
+			})
 			.finished.then(() => open.remove());
 	});
 }
