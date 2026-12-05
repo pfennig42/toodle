@@ -63,6 +63,19 @@ export function dayDifference(a: Date, b: Date, tz: string): number {
 	return Math.round((day(b) - day(a)) / 86_400_000);
 }
 
+/**
+ * How far off an event's first day is, said plainly: „heute“, „morgen“, „in 5 Tagen“,
+ * „in 3 Wochen“, „in 4 Monaten“. Null once it has begun.
+ */
+export function untilText(startsAt: Date, tz: string, locale: string, now = new Date()) {
+	const days = dayDifference(now, startsAt, tz);
+	if (days < 0 || (days === 0 && startsAt <= now)) return null;
+	const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+	if (days < 14) return rtf.format(days, 'day');
+	if (days < 60) return rtf.format(Math.round(days / 7), 'week');
+	return rtf.format(Math.round(days / 30.4), 'month');
+}
+
 /** The same local time of day `days` calendar days later in `tz` (DST-safe). */
 export function addLocalDays(date: Date, days: number, tz: string): Date {
 	const local = utcToZoned(date, tz);

@@ -138,7 +138,9 @@ test('organizers add somebody by hand – that person gets a mail to complete th
 	await page.getByLabel('E-Mail', { exact: true }).fill(email);
 	await page.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
 	await expect(
-		page.getByText('Telefon Theo ist angemeldet und hat eine Mail bekommen.')
+		page.getByText(
+			'Telefon Theo ist jetzt angemeldet. Wir haben eine Bestätigung per E-Mail verschickt.'
+		)
 	).toBeVisible();
 	await expect(page.locator('.people').getByText('Telefon Theo')).toBeVisible();
 
@@ -177,7 +179,7 @@ test('organizers write to everybody registered – answers go to them, they get 
 		.getByLabel('Nachricht', { exact: true })
 		.fill('Wir treffen uns am Bahnhof.\n\nBis bald!');
 	await page.getByRole('button', { name: 'Senden', exact: true }).click();
-	await expect(page.getByText('Die Nachricht geht an 2 Personen.')).toBeVisible();
+	await expect(page.getByText('Deine Nachricht wird an 2 Personen verschickt.')).toBeVisible();
 
 	const subject = 'Zeltlager: Treffpunkt geändert';
 	for (const who of [anna, ben]) {

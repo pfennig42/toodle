@@ -592,7 +592,8 @@ export async function notifyRideLink(
 	direction: TravelDirection,
 	driverRegistrationId: string,
 	passengerRegistrationId: string,
-	actorUserId: string
+	actorUserId: string,
+	meet: string | null = null
 ) {
 	try {
 		const e = db.select().from(event).where(eq(event.id, eventId)).get();
@@ -636,6 +637,7 @@ export async function notifyRideLink(
 						paragraphs: [
 							m.mail_hello({ name: displayName(recipient) }),
 							isDriver ? m.mail_link_driver_text(vars) : m.mail_link_passenger_text(vars),
+							...(meet ? [m.mail_link_meet({ place: meet })] : []),
 							...(byOrga ? [m.mail_link_by({ actor: vars.actor })] : []),
 							m.mail_link_hint()
 						],

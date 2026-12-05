@@ -10,6 +10,11 @@
 			<p class="toast">
 				<Icon name={toast.current.tone === 'success' ? 'check-circle' : 'info'} size={20} />
 				<span>{toast.current.text}</span>
+				{#if toast.current.action}
+					<button type="button" class="action" onclick={() => toast.act()}
+						>{toast.current.action.label}</button
+					>
+				{/if}
 				<button type="button" class="close" aria-label={m.close()} onclick={() => toast.dismiss()}
 					><Icon name="close" size={16} /></button
 				>
@@ -55,6 +60,22 @@
 
 	.toast > :global(svg) {
 		color: color-mix(in srgb, var(--accent) 55%, var(--bg));
+	}
+
+	.action {
+		margin-left: var(--space-2);
+		padding: var(--space-1) var(--space-2);
+		border: 0;
+		border-radius: var(--radius);
+		background: none;
+		color: color-mix(in srgb, var(--accent) 55%, var(--bg));
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.action:hover {
+		text-decoration: underline;
 	}
 
 	.close {

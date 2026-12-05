@@ -36,39 +36,39 @@ async function world(browser: Browser, rideVisibility: 'public' | 'matched' | 'i
 }
 
 const driverCards = (page: import('@playwright/test').Page) =>
-	page
-		.locator('section', { has: page.getByRole('heading', { name: 'Wer mit dem Auto fährt' }) })
-		.locator('li.ride');
+	page.locator('tbody.group-drivers tr.ride');
 
 test('matched: participants only see rides that fit their own', async ({ browser }) => {
 	const { open, close } = await world(browser, 'matched');
 
 	const lea = await open('Lea');
-	await expect(lea.getByText('siehst du nur Fahrten, die zu deiner passen')).toBeVisible();
+	await expect(lea.getByText('nur Fahrten, die zu deiner Strecke passen')).toBeVisible();
 	await expect(driverCards(lea).filter({ hasText: 'Anna' })).toBeVisible();
 	await expect(lea.locator('body')).not.toContainText('Ben');
 	await expect(lea.getByText(/weitere Einträge sind ausgeblendet/)).toBeVisible();
-	await driverCards(lea).getByRole('button', { name: 'Ich fahre bei Anna mit' }).click();
+	await driverCards(lea).filter({ hasText: 'Anna' }).getByRole('button').click();
+	await expect(lea.locator('aside.pick')).toBeInViewport({ ratio: 0.99 });
+	await lea.locator('aside.pick').getByRole('button', { name: 'Ich fahre bei Anna mit' }).click();
 	await expect(lea.getByText('Du fährst bei Anna mit')).toBeVisible();
 
 	// Anna sees Lea (her passenger), but not the other driver
 	const anna = await open('Anna');
-	await expect(anna.locator('.together').getByText('Lea')).toBeVisible();
+	await expect(anna.locator('.you').getByText('Lea')).toBeVisible();
 	await expect(anna.locator('body')).not.toContainText('Ben');
 
 	// Ben's way doesn't pass anyone
 	const ben = await open('Ben');
-	await expect(ben.getByText('Gerade sucht niemand auf deiner Strecke')).toBeVisible();
+	await expect(ben.getByText('Im Moment sucht niemand auf deiner Strecke')).toBeVisible();
 	await expect(ben.locator('body')).not.toContainText('Lea');
 
 	// Without an own trip there's nothing to match
 	const udo = await open('Udo');
-	await expect(udo.getByText('Trag ein, wie du anreist')).toBeVisible();
+	await expect(udo.getByText('Trag zuerst ein, wie du anreist')).toBeVisible();
 	await expect(udo.locator('body')).not.toContainText('Anna');
 
 	// The organizers still see everything
 	const olga = await open('Olga Orga');
-	await expect(olga.getByText('Als Orga siehst du alle Fahrten')).toBeVisible();
+	await expect(olga.getByText('Als Teil des Orga-Teams siehst du alle Fahrten')).toBeVisible();
 	await expect(driverCards(olga).filter({ hasText: 'Ben' })).toBeVisible();
 
 	await close();
@@ -78,13 +78,13 @@ test('internal: only the organizers see rides and match people', async ({ browse
 	const { slug, open, close } = await world(browser, 'internal');
 
 	const lea = await open('Lea');
-	await expect(lea.getByText('sieht nur das Orga-Team die Fahrten')).toBeVisible();
+	await expect(lea.getByText('kann nur das Orga-Team die Fahrten sehen')).toBeVisible();
 	await expect(lea.locator('body')).not.toContainText('Anna');
 
 	// The registration form says so, too
 	const leaEvent = await open('Lea', `/e/${slug}`);
 	await leaEvent.getByRole('button', { name: 'Ändern', exact: true }).click();
-	await expect(leaEvent.getByText('Deine Fahrt sieht nur das Orga-Team.')).toBeVisible();
+	await expect(leaEvent.getByText('Nur das Orga-Team kann deine Fahrt sehen')).toBeVisible();
 
 	// Olga assigns Lea to Anna → Lea sees Anna (with contact), nobody else
 	const olga = await open('Olga Orga', `/events/${eventIdOf(slug)}/rides`);
@@ -119,7 +119,7 @@ test('organizers get a hint for big events and confirm widening', async ({ brows
 		.getByRole('radio', { name: /Alle Angemeldeten/ })
 		.first()
 		.check();
-	const confirm = olga.getByRole('checkbox', { name: /Trotzdem ändern/ });
+	const confirm = olga.getByRole('checkbox', { name: /trotzdem fortfahren/ });
 	await expect(confirm).toBeVisible();
 
 	// Many people → suggestion to switch back
@@ -133,7 +133,7 @@ test('organizers get a hint for big events and confirm widening', async ({ brows
 	await expect(olga.getByText('Gespeichert')).toBeVisible();
 
 	const lea = await open('Lea');
-	await expect(lea.getByText('sieht nur das Orga-Team die Fahrten')).toBeVisible();
+	await expect(lea.getByText('kann nur das Orga-Team die Fahrten sehen')).toBeVisible();
 
 	await close();
 });

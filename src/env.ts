@@ -23,6 +23,11 @@ export const variables = defineEnvVars({
 			'Map tiles ({z}/{x}/{y}), fetched through the app so visitors stay anonymous. Default: OpenStreetMap.',
 		schema: (value) => value || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 	},
+	MAP_TILES_URL: {
+		description:
+			'Vector map for the ride page (OpenMapTiles schema: /planet, /fonts), fetched through the app. Default: OpenFreeMap.',
+		schema: (value) => value || 'https://tiles.openfreemap.org'
+	},
 	ORIGIN: {
 		description: 'Public URL of the app, e.g. https://toodle.lu – used for links in mails.',
 		schema: (value) => (value || 'http://localhost:5173').replace(/\/+$/, '')
@@ -30,6 +35,11 @@ export const variables = defineEnvVars({
 	NOTIFY_INTERVAL: {
 		description: 'Seconds between runs of the notification job (0 = off).',
 		schema: (value) => (value === undefined || value === '' ? 600 : Number(value))
+	},
+	RIDE_NOTIFY_DELAY: {
+		description:
+			'Seconds a new ride link waits before the other person is told, so it can still be undone (default 15).',
+		schema: (value) => (value === undefined || value === '' ? 15 : Number(value))
 	},
 	MAIL_OUTBOX: {
 		description: 'Testing only: append every mail as a JSON line to this file.',

@@ -63,7 +63,7 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 	await dayRow(page, 0, 'noch unklar').check();
 	await dayRow(page, 1, 'noch unklar').check();
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText(/Mindestens ein Tag braucht „dabei“/)).toBeVisible();
+	await expect(page.getByText(/Für mindestens einen Tag musst du „dabei“ auswählen/)).toBeVisible();
 	await dayRow(page, 0, 'dabei').check();
 	await dayRow(page, 1, 'dabei').check();
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
@@ -85,7 +85,7 @@ test('dabei · klär ich noch · leider nicht – per day, also without an accou
 		guest.getByText('Allen in der Liste „Wer kommt?“ zeigen, dass ich nicht komme')
 	).toBeVisible();
 	await guest.getByRole('button', { name: 'Absagen' }).click();
-	await expect(guest.getByText('Bitte gib deinen Namen an.')).toBeVisible();
+	await expect(guest.getByText('Gib bitte deinen Namen an.')).toBeVisible();
 	await guest.getByLabel('Name', { exact: true }).fill('Tante Erna');
 	await guest.getByRole('button', { name: 'Absagen' }).click();
 	await expect(guest.getByText('Du hast abgesagt')).toBeVisible();

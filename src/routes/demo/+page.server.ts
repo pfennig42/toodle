@@ -15,6 +15,7 @@ import {
 } from '#lib/server/demo.js';
 import { canLink, canUnlink, isDriver } from '#lib/server/ride-matching.js';
 import { buildRidesPage } from '#lib/server/rides-page.js';
+import { parseMeet } from '#lib/server/ride-meet.js';
 import { m } from '#lib/paraglide/messages.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -34,24 +35,28 @@ export const load: PageServerLoad = ({ url, cookies }) => {
 		state.as = as as DemoPersona;
 		writeDemoState(cookies, state);
 	}
-	const { participants, links } = demoRides(state);
+	const { participants, links, attendees } = demoRides(state);
 	const { startsAt, endsAt } = demoDates();
+	// two steps: first the scene and who you want to be, then the rides
+	const step = url.searchParams.get('step') === 'rides' ? ('rides' as const) : ('start' as const);
 	return {
 		persona: state.as,
+		step,
 		changed: JSON.stringify(state) !== JSON.stringify(freshDemoState(state.as)),
 		when: { startsAt, endsAt },
 		place: DEMO_PLACE,
-		people: participants.length,
 		rides: buildRidesPage({
 			event: event(),
 			eventPoint: DEMO_POINT,
+			place: DEMO_PLACE.name,
 			rideVisibility: 'public',
 			isOrganizer: false,
 			participants,
 			links,
 			me: participants.find((p) => p.registrationId === state.as) ?? null,
 			directions: DIRECTIONS,
-			requested: url.searchParams.get('dir')
+			requested: url.searchParams.get('dir'),
+			attendees
 		})
 	};
 };
@@ -71,14 +76,22 @@ export const actions: Actions = {
 		const actor = { registrationId: state.as, isOrganizer: false };
 		if (!direction || !canLink(actor, driver, passenger, direction, links))
 			return fail(403, { error: 'forbidden' as const });
+		const meet = parseMeet(form.get('meet'), passenger!.legs[direction]);
+		if (meet === undefined) return fail(400, { error: 'meet' as const });
+		const id = `${direction}-${driver!.registrationId}-${passenger!.registrationId}`;
+		// like the real page: riding with someone else instead replaces the old ride
+		state.links = state.links.filter(
+			(l) => !(l.direction === direction && l.passengerRegistrationId === passenger!.registrationId)
+		);
 		state.links.push({
-			id: `${direction}-${driver!.registrationId}-${passenger!.registrationId}`,
+			id,
 			direction,
 			driverRegistrationId: driver!.registrationId,
-			passengerRegistrationId: passenger!.registrationId
+			passengerRegistrationId: passenger!.registrationId,
+			meet
 		});
 		writeDemoState(cookies, state);
-		return { linked: true };
+		return { linked: id };
 	},
 
 	unlink: async ({ cookies, request }) => {
@@ -90,6 +103,22 @@ export const actions: Actions = {
 		state.links = state.links.filter((l) => l !== link);
 		writeDemoState(cookies, state);
 		return { unlinked: true };
+	},
+
+	meet: async ({ cookies, request }) => {
+		const state = readDemoState(cookies);
+		const form = await request.formData();
+		const link = state.links.find((l) => l.id === String(form.get('link')));
+		if (!link || !canUnlink({ registrationId: state.as, isOrganizer: false }, link))
+			return fail(403, { error: 'forbidden' as const });
+		const passenger = demoRides(state).participants.find(
+			(p) => p.registrationId === link.passengerRegistrationId
+		);
+		const meet = parseMeet(form.get('meet'), passenger?.legs[link.direction]);
+		if (meet === undefined) return fail(400, { error: 'meet' as const });
+		link.meet = meet;
+		writeDemoState(cookies, state);
+		return { meet: true };
 	},
 
 	carStatus: async ({ cookies, request }) => {

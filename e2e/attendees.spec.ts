@@ -30,7 +30,7 @@ test('„Wer kommt?“: names and days for those who answered – public only wh
 	// not answered yet: only the number
 	const anon = await (await browser.newContext({ locale: 'de-DE' })).newPage();
 	await anon.goto(`/e/${slug}`);
-	await expect(anon.getByText('2 sind schon dabei')).toBeVisible();
+	await expect(anon.getByText('Schon 2 Personen sind dabei')).toBeVisible();
 	await expect(anon.locator('details.attendees')).toHaveCount(0);
 
 	// Mia answers – sure on two days, not yet on the last one
@@ -49,7 +49,7 @@ test('„Wer kommt?“: names and days for those who answered – public only wh
 
 	// now the list is there: Anna and Mia by name, Ben only counted
 	// … in its own section below; the count up top unfolds it
-	await page.getByRole('link', { name: '3 sind schon dabei' }).click();
+	await page.getByRole('link', { name: 'Schon 3 Personen sind dabei' }).click();
 	const list = page.locator('#who');
 	await expect(list.getByRole('listitem').filter({ hasText: 'Anna' })).toBeVisible();
 	await expect(list).toContainText('Alle Tage');
@@ -58,7 +58,7 @@ test('„Wer kommt?“: names and days for those who answered – public only wh
 		/\S+–\S+ \(\S+ \?\)/
 	);
 	await expect(list).not.toContainText('Ben');
-	await expect(list.getByText('Dazu 1 ohne Namen in der Liste.')).toBeVisible();
+	await expect(list.getByText('Außerdem gibt es 1 Rückmeldungen ohne Namen.')).toBeVisible();
 
 	// the organizers open it for everybody with the link – after a confirmation
 	const settings = await olgaCtx.newPage();
@@ -78,7 +78,7 @@ test('„Wer kommt?“: names and days for those who answered – public only wh
 
 	await anon.reload();
 	await ready(anon);
-	await anon.getByRole('link', { name: '3 sind schon dabei' }).click();
+	await anon.getByRole('link', { name: 'Schon 3 Personen sind dabei' }).click();
 	await expect(anon.locator('#who')).toContainText('Mia');
 	// names and days only – nothing from the form
 	await expect(anon.locator('#who')).not.toContainText('Was bringst du mit');

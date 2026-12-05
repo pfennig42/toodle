@@ -31,9 +31,9 @@ Ohne `SMTP_HOST` werden Mails (z. B. Login-Codes und -Links) in der Server-Konso
 ### Benachrichtigungen
 
 - **Sofort:** Anmeldebestätigung (mit Kalendereintrag) bzw. Wartelisten-Bestätigung, Hinweis, wenn jemand anderes eine
-  Mitfahrt einträgt, Mail an von der Orga hinzugefügte Personen, „Du bist nachgerückt“ (Warteliste), Änderung von
-  Termin/Ort (abwählbar) und Absage, wenn eine Veranstaltung gelöscht wird, sowie Rundmails der Orga (höchstens 5 pro
-  Tag und Veranstaltung).
+  Mitfahrt einträgt (nach `RIDE_NOTIFY_DELAY` Sekunden, Standard 15, solange sie noch rückgängig gemacht werden kann),
+  Mail an von der Orga hinzugefügte Personen, „Du bist nachgerückt“ (Warteliste), Änderung von Termin/Ort (abwählbar)
+  und Absage, wenn eine Veranstaltung gelöscht wird, sowie Rundmails der Orga (höchstens 5 pro Tag und Veranstaltung).
 - **Hintergrund-Job** (alle `NOTIFY_INTERVAL` Sekunden, Standard 600, `0` = aus): Mitfahr-Hinweise an Suchende und
   Fahrende (höchstens alle 3 h pro Person und Event, nie zweimal zur selben Person), eine einmalige Erinnerung, wenn
   die Reise 7 Tage vorher (bzw. 2 Tage vor Anmeldeschluss) noch offen ist, und „Bald geht's los“ 2 Tage vor Beginn

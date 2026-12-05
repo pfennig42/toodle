@@ -32,19 +32,19 @@ test('publishing needs a confirmed e-mail address – the link is sent from the 
 
 	await page.goto(`/events/${id}`);
 	await ready(page);
-	await expect(page.getByText(/Bestätige noch deine E-Mail-Adresse/)).toBeVisible();
+	await expect(page.getByText(/Bitte bestätige noch deine E-Mail-Adresse/)).toBeVisible();
 	const publish = page.getByRole('button', { name: 'Veröffentlichen' });
 	await expect(publish).toBeDisabled();
 
 	await page.getByRole('button', { name: 'Bestätigungslink senden' }).click();
-	await expect(page.getByText(/Der Link ist unterwegs/)).toBeVisible();
+	await expect(page.getByText(/Wir haben den Link an/)).toBeVisible();
 	const mail = outbox(guest.email).at(-1)!;
 	const link = mail.text.match(/https?:\/\/\S+\/auth\/link\?token=\S+/)![0];
 
 	await page.goto(link);
 	await page.waitForURL(`**/events/${id}`);
 	await ready(page);
-	await expect(page.getByText(/Bestätige noch deine E-Mail-Adresse/)).toHaveCount(0);
+	await expect(page.getByText(/Bitte bestätige noch deine E-Mail-Adresse/)).toHaveCount(0);
 	await page.getByRole('button', { name: 'Veröffentlichen' }).click();
 	await expect(
 		page.getByRole('heading', { name: 'Deine Veranstaltung ist online!' })
@@ -114,7 +114,7 @@ test('moving an event tells the participants and moves their travel days; deleti
 		.toContain('Geändert: Wanderlager');
 	const changed = outbox(pia.email).find((m) => m.subject === 'Geändert: Wanderlager')!;
 	expect(changed.text).toContain('Neuer Termin');
-	expect(changed.text).toContain('Reiseangaben sind mit auf die neuen Tage gewandert');
+	expect(changed.text).toContain('Reiseangaben wurden auf die neuen Veranstaltungstage übertragen');
 	expect(changed.replyTo).toBe('orga@example.org');
 	const leg = sql<{ time: number }>(
 		"select time from travel_leg where registration_id = ? and direction = 'to'",

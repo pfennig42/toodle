@@ -64,40 +64,51 @@ test('participants find and connect rides; organizers assign them', async ({
 
 	// Lea (looking for a ride from Köln) sees Anna first – right on her way
 	const lea = await open('Lea');
-	const drivers = lea.locator('section', {
-		has: lea.getByRole('heading', { name: 'Wer mit dem Auto fährt' })
-	});
-	const cards = drivers.locator('li.ride');
+	const cards = lea.locator('tbody.group-drivers tr.ride');
+	const pick = lea.locator('aside.pick');
 	await expect(cards.first()).toContainText('Anna');
 	await expect(cards.first()).toContainText('liegt auf dem Weg');
-	await expect(cards.first().getByRole('link', { name: /^WhatsApp/ })).toHaveAttribute(
+	// one line per person – tapping the name shows how to reach them and the button
+	await cards.first().getByRole('button').click();
+	await expect(lea.locator('aside.pick')).toBeInViewport({ ratio: 0.99 });
+	await expect(pick.getByRole('link', { name: /^WhatsApp/ })).toHaveAttribute(
 		'href',
 		'https://wa.me/491701234567'
 	);
 	// Ben's car is full → shown, but no "ride with" button
 	const ben = cards.filter({ hasText: 'Ben' });
 	await expect(ben).toContainText('Kein Platz frei');
-	await expect(ben.getByRole('button')).toHaveCount(0);
+	await ben.getByRole('button').click();
+	await expect(lea.locator('aside.pick')).toBeInViewport({ ratio: 0.99 });
+	await expect(pick).toContainText('Ben');
+	await expect(pick.getByRole('button', { name: /Ich fahre bei/ })).toHaveCount(0);
 	// Privacy: no addresses anywhere
 	await expect(lea.locator('body')).not.toContainText('Geheimstraße');
 	await lea.screenshot({ path: testInfo.outputPath('01-seeker.png'), fullPage: true });
-	await cards.first().getByRole('button', { name: 'Ich fahre bei Anna mit' }).click();
+	// one person at a time: back to Anna
+	await cards.first().getByRole('button').click();
+	await expect(lea.locator('aside.pick')).toBeInViewport({ ratio: 0.99 });
+	await pick.getByRole('button', { name: 'Ich fahre bei Anna mit' }).click();
 	await expect(lea.getByText('Du fährst bei Anna mit')).toBeVisible();
 
 	// Anna (driver) sees who is looking – Tim's best alternative is Waldheim (on her way)
 	const anna = await open('Anna');
 	await expect(anna.getByText('Fahren bei dir mit')).toBeVisible();
-	const seekers = anna
-		.locator('section', { has: anna.getByRole('heading', { name: 'Wer eine Mitfahrt sucht' }) })
-		.locator('li.ride');
+	const seekers = anna.locator('tbody.group-seekers tr.ride');
 	await expect(seekers.first()).toContainText('Tim');
-	await expect(seekers.first()).toContainText('über Waldheim Bahnhof');
+	await seekers.first().getByRole('button').click();
+	await expect(anna.locator('aside.pick')).toBeInViewport({ ratio: 0.99 });
+	// the place on Anna's way is offered first as where to meet
+	await anna.locator('aside.pick').getByRole('button', { name: 'Treffpunkt festlegen' }).click();
+	await expect(anna.locator('aside.pick').getByRole('radio').first()).toHaveAccessibleName(
+		'Waldheim Bahnhof'
+	);
 	await expect(seekers.filter({ hasText: 'Lea' })).toContainText('Fährt bei Anna mit');
-	await seekers.first().getByRole('button', { name: 'Ich nehme Tim mit' }).click();
-	await expect(anna.locator('.together').getByText('Tim')).toBeVisible();
+	await anna.locator('aside.pick').getByRole('button', { name: 'Ich nehme Tim mit' }).click();
+	await expect(anna.locator('.you').getByText('Tim')).toBeVisible();
 	// One tap: car is full now
-	await anna.getByRole('button', { name: 'Kein Platz frei' }).click();
-	await expect(anna.getByRole('button', { name: 'Kein Platz frei' })).toHaveAttribute(
+	await anna.getByRole('button', { name: 'Kein Platz frei', exact: true }).click();
+	await expect(anna.getByRole('button', { name: 'Kein Platz frei', exact: true })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
@@ -110,7 +121,7 @@ test('participants find and connect rides; organizers assign them', async ({
 		tim.getByText('Sprecht Treffpunkt und Uhrzeit direkt miteinander ab:')
 	).toBeVisible();
 	await tim.screenshot({ path: testInfo.outputPath('03-passenger.png'), fullPage: true });
-	await tim.locator('.together').getByRole('button', { name: 'Doch nicht mitfahren' }).click();
+	await tim.locator('.you').getByRole('button', { name: 'Doch nicht mitfahren' }).click();
 	await expect(tim.getByText('Du fährst bei Anna mit')).toHaveCount(0);
 
 	// Organizer: Tim is open again → assign him manually

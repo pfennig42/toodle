@@ -104,6 +104,50 @@ describe('bestMatch', () => {
 	});
 });
 
+describe('meeting points', () => {
+	// Talhausen is far off the Köln → Waldheim road – unless the driver goes there anyway
+	const nearTalhausen = leg({ mode: 'seeking', lat: 50.61, lon: 8.58 });
+
+	it('counts a stop the driver makes anyway as part of the way', () => {
+		const alone = bestMatch(driverFrom(KOELN), searchPoints(nearTalhausen), EVENT, 'to');
+		const viaStop = bestMatch(
+			driverFrom(KOELN),
+			searchPoints(nearTalhausen),
+			EVENT,
+			'to',
+			undefined,
+			[TALHAUSEN_BF]
+		);
+		expect(alone!.detourMin).toBeGreaterThan(40);
+		expect(viaStop!.detourMin).toBeLessThan(5);
+	});
+
+	it('shows drivers with their stops, and both sides where they meet', () => {
+		const paul = person('paul', driverFrom(KOELN));
+		const lena = person('lena', leg({ mode: 'seeking', ...BONN }));
+		const sara = person('sara', nearTalhausen);
+		const meet = { label: 'Talhausen Bf', ...TALHAUSEN_BF };
+		const links = [
+			{
+				id: 'l',
+				direction: 'to' as const,
+				driverRegistrationId: 'paul',
+				passengerRegistrationId: 'lena',
+				meet
+			}
+		];
+		const forSara = buildDirectionView([paul, lena, sara], links, 'sara', 'to', EVENT);
+		expect(forSara.drivers[0].stops).toEqual([meet]);
+		expect(forSara.drivers[0].match!.detourMin).toBeLessThan(5);
+		expect(buildDirectionView([paul, lena, sara], links, 'lena', 'to', EVENT).myMeet).toEqual(meet);
+		expect(
+			buildDirectionView([paul, lena, sara], links, 'paul', 'to', EVENT).passengerMeets
+		).toEqual({
+			lena: meet
+		});
+	});
+});
+
 describe('buildDirectionView', () => {
 	const anna = person('anna', driverFrom(KOELN, { placeArea: 'Köln' }));
 	const ben = person('ben', driverFrom(BONN, { placeArea: 'Bonn', carStatus: 'full' }));

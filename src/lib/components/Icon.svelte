@@ -51,6 +51,13 @@
 		lock: 'M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zm2 0V7a4 4 0 0 1 8 0v4',
 		mail: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm-1 1.5 9 6.5 9-6.5',
 		share: 'M12 3v12M8 7l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7',
+		// ways to reach someone: phone, round chat (WhatsApp), square chat (Signal), plane (Telegram)
+		phone:
+			'M5.5 4h3l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5v3a1.5 1.5 0 0 1-1.5 1.5A16 16 0 0 1 4 5.5 1.5 1.5 0 0 1 5.5 4z',
+		chat: 'M7.9 19.1A8.5 8.5 0 1 0 4.9 16.1L3.5 20.5z',
+		'chat-square':
+			'M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
+		send: 'M21 3 3 10.5l7 2.5 2.5 7.5zM10 13l11-10',
 		copy: 'M9 9h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10a1 1 0 0 1 1-1zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
 		qr: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h2v2h-2zm4 4h2v2h-2zm-4 2h2m2-6h2',
 		map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zm0 0v14m6-12v14',

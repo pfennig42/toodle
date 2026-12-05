@@ -416,6 +416,10 @@ export const rideLink = sqliteTable(
 			.notNull()
 			.references(() => registration.id, { onDelete: 'cascade' }),
 		createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+		/** where they meet, if agreed: a public name (station, town), never a street address */
+		meetLabel: text('meet_label'),
+		meetLat: real('meet_lat'),
+		meetLon: real('meet_lon'),
 		createdAt: createdAt()
 	},
 	(t) => [

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addLocalDays, dayDifference, formatRange, utcToZoned, zonedToUtc } from './datetime';
+import {
+	addLocalDays,
+	dayDifference,
+	formatRange,
+	untilText,
+	utcToZoned,
+	zonedToUtc
+} from './datetime';
 
 describe('zonedToUtc / utcToZoned', () => {
 	it('converts summer time (CEST, UTC+2)', () => {
@@ -89,5 +96,24 @@ describe('dayDifference / addLocalDays', () => {
 		// 30/31 October 2027: CEST → CET
 		const moved = addLocalDays(at('2027-10-29T14:00'), 3, tz);
 		expect(utcToZoned(moved, tz)).toBe('2027-11-01T14:00');
+	});
+});
+
+describe('untilText', () => {
+	const tz = 'Europe/Berlin';
+	const at = (local: string) => zonedToUtc(local, tz)!;
+	const now = at('2027-07-16T22:00');
+
+	it('counts calendar days, then weeks, then months', () => {
+		expect(untilText(at('2027-07-16T23:00'), tz, 'de', now)).toBe('heute');
+		expect(untilText(at('2027-07-17T09:00'), tz, 'de', now)).toBe('morgen');
+		expect(untilText(at('2027-07-21T09:00'), tz, 'en', now)).toBe('in 5 days');
+		expect(untilText(at('2027-08-06T09:00'), tz, 'en', now)).toBe('in 3 weeks');
+		expect(untilText(at('2027-11-20T09:00'), tz, 'en', now)).toBe('in 4 months');
+	});
+
+	it('says nothing once it has begun', () => {
+		expect(untilText(at('2027-07-16T18:00'), tz, 'de', now)).toBeNull();
+		expect(untilText(at('2027-07-10T18:00'), tz, 'de', now)).toBeNull();
 	});
 });

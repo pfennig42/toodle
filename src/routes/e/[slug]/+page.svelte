@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { formatDateTime, formatRange } from '#lib/datetime.js';
+	import { formatDateTime, formatRange, untilText } from '#lib/datetime.js';
 	import { addressWithoutName } from '#lib/location.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import RegistrationForm from '#lib/components/RegistrationForm.svelte';
@@ -156,11 +156,28 @@
 	const hosts = $derived(
 		new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(data.hosts)
 	);
+	// „in 3 Wochen“ – computed per day, so server and browser agree
+	const until = $derived(untilText(ev.startsAt, ev.timezone, getLocale()));
+	// after signing up: what's next with the rides
+	const outlook = $derived.by(() => {
+		const o = data.rideOutlook;
+		if (!o) return null;
+		if (o.kind === 'organizers') return m.rides_next_organizers();
+		if (o.kind === 'drivers')
+			return o.count === 0
+				? m.rides_next_drivers_none()
+				: o.count === 1
+					? m.rides_next_drivers_one()
+					: m.rides_next_drivers({ count: o.count });
+		return o.count === 1 ? m.rides_next_seekers_one() : m.rides_next_seekers({ count: o.count });
+	});
+	// the seats get their own line next to the sign-up while you haven't answered
+	const seatsHint = $derived(!myReply && ev.state === 'open' && data.drivers > 0);
 	// "12 are coming · 4 have room in their car" – only once somebody is there
 	const crowd = $derived.by(() => {
 		if (!data.going) return '';
 		const going = data.going === 1 ? m.public_going_one() : m.public_going({ count: data.going });
-		if (!data.drivers) return going;
+		if (!data.drivers || seatsHint) return going;
 		const drivers =
 			data.drivers === 1 ? m.public_drivers_one() : m.public_drivers({ count: data.drivers });
 		return `${going} · ${drivers}`;
@@ -314,6 +331,9 @@
 					>
 				</p>
 			{/if}
+			{#if outlook && !waiting}
+				<p class="outlook">{outlook}</p>
+			{/if}
 			<div class="actions-row">
 				{#if !waiting}
 					<a class="btn btn-primary" href={resolve('/e/[slug]/rides', { slug: ev.slug })}
@@ -387,10 +407,10 @@
 			{#if !myReply}
 				<h2>{data.full ? m.waitlist_title() : m.public_join_title()}</h2>
 				<p class="muted">{data.full ? m.waitlist_full_hint() : m.public_join_text()}</p>
-				{#if data.drivers}
+				{#if seatsHint}
 					<!-- the reason to register here and not in a group chat: rides are already waiting -->
-					<p class="seats appear">
-						<span class="seats-icon"><Icon name="car" size={22} /></span>
+					<p class="seats">
+						<Icon name="car" size={20} />
 						<span>
 							<strong
 								>{data.drivers === 1
@@ -443,7 +463,10 @@
 		<ul class="facts">
 			<li>
 				<Icon name="calendar" size={20} />
-				<span>{formatRange(ev.startsAt, ev.endsAt, ev.timezone, getLocale(), ev)}</span>
+				<span>
+					{formatRange(ev.startsAt, ev.endsAt, ev.timezone, getLocale(), ev)}
+					{#if until}<span class="until">{`· ${until}`}</span>{/if}
+				</span>
 			</li>
 			{#if ev.locationName || ev.locationAddress}
 				<li>
@@ -660,26 +683,27 @@
 	.days-line {
 		font-weight: 600;
 	}
+	.outlook {
+		margin: 0;
+		font-weight: 500;
+	}
+
+	.until {
+		color: var(--text-muted);
+		white-space: nowrap;
+	}
+
 	.seats {
 		display: flex;
-		align-items: center;
-		gap: var(--space-3);
+		align-items: flex-start;
+		gap: var(--space-2);
 		margin: 0;
-		padding: var(--space-3) var(--space-4);
-		border-radius: var(--radius);
-		background: var(--accent-soft);
 		font-size: var(--fs-callout);
 		line-height: 1.45;
 	}
 
-	.seats-icon {
-		display: grid;
-		place-items: center;
+	.seats > :global(svg) {
 		flex-shrink: 0;
-		width: 2.5rem;
-		height: 2.5rem;
-		border-radius: 50%;
-		background: var(--surface);
 		color: var(--accent);
 	}
 </style>

@@ -120,7 +120,7 @@ type SavedPlace = PlaceSnapshot & { id: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-function parsePoint(v: unknown): GeoPoint | null {
+export function parsePoint(v: unknown): GeoPoint | null {
 	if (!isObj(v)) return null;
 	const { name, address, area, lat, lon, shareName } = v;
 	if (
@@ -153,7 +153,7 @@ function parsePoint(v: unknown): GeoPoint | null {
  * What others may see of a searched point: the name of a station or venue, but never a street
  * address – then only the town / district.
  */
-function publicName(point: GeoPoint): string {
+export function publicName(point: GeoPoint): string {
 	return point.shareName ? point.name : point.area;
 }
 

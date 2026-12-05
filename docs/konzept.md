@@ -46,7 +46,8 @@ Ein Event kann mehrere Veranstalter:innen haben (Co-Orga per Einladung).
 - Profil: Anzeigename, bevorzugte Kontaktwege (Telefon, Signal, WhatsApp, Telegram, E-Mail – jeweils optional,
   Sichtbarkeit nur für Mitteilnehmende eines Events), Sprache, Theme.
 - **Gespeicherte Orte**: Name („Zuhause“, „Arbeit“, „Bhf. Musterstadt“) + Koordinate über Adresssuche/Karte.
-  Angezeigt wird anderen nur ein grober Ortsname (Ort/Stadtteil), nie die Adresse.
+  Angezeigt wird anderen nur ein grober Ortsname (Ort/Stadtteil), nie die Adresse; auf der Mitfahr-Karte ein Punkt,
+  der auf die Mitte eines 500-m-Quadrats gerundet ist (genau dieselben Leute wie in den Listen).
 - Kurzes Onboarding beim ersten Login: Name, ein Kontaktweg, ein bis zwei Orte – alles überspringbar.
 
 ### 4.2 Veranstalter-Dashboard

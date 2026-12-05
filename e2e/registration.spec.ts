@@ -69,7 +69,7 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	// Submitting without choices shows errors
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(page.getByText('Bitte prüfe die markierten Angaben.')).toBeVisible();
-	await expect(leg(page, 'Anreise').getByText(/Bitte wähle aus, wie du an/)).toBeVisible();
+	await expect(leg(page, 'Anreise').getByText(/Bitte gib an, wie du an/)).toBeVisible();
 	await expect(page.getByText('Bitte ausfüllen.')).toBeVisible();
 
 	// Arrival: looking for a ride – home (saved place, suggested) or one of two stations
@@ -120,7 +120,9 @@ test('participant looks for a ride with alternative pick-up points, edits and wi
 	await page.getByRole('radio', { name: 'Vegan' }).check();
 	await page.getByLabel(/Kommentar/).fill('Komme evtl. etwas später');
 	// no contact option yet → asked right here, saved to the profile
-	const contact = page.getByRole('group', { name: /Wie erreichen dich andere für Mitfahrten/ });
+	const contact = page.getByRole('group', {
+		name: /Wie können dich andere wegen einer Mitfahrt erreichen/
+	});
 	await contact.getByRole('combobox').selectOption('signal');
 	await contact.getByLabel('Nummer / Name').fill('+49 170 1234567');
 	await shot('01-form-filled');
@@ -190,7 +192,7 @@ test('full events and passed deadlines', async ({ page, context, browser }) => {
 	addPlace(second.userId, 'Arbeit', 'Bonn-Gronau', 50.72, 7.11);
 	await page.goto(`/e/${fullSlug}?answer=yes`);
 	await ready(page);
-	await expect(page.getByText(/Die Veranstaltung ist voll/)).toBeVisible();
+	await expect(page.getByText(/Die Veranstaltung ist bereits ausgebucht/)).toBeVisible();
 	await page.getByRole('button', { name: 'Auf die Warteliste' }).click();
 	await expect(page.getByText('Du stehst auf der Warteliste – Platz 1.')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Mitfahrten ansehen' })).toHaveCount(0);

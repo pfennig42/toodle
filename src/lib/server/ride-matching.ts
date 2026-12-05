@@ -40,11 +40,16 @@ export type Participant = {
 	legs: Partial<Record<TravelDirection, RideLeg>>;
 };
 
+/** A meeting point the two of a ride agreed on: a public name and its point. */
+export type Stop = Point & { label: string };
+
 export type Link = {
 	id: string;
 	direction: TravelDirection;
 	driverRegistrationId: string;
 	passengerRegistrationId: string;
+	/** where the driver picks the passenger up (to) or drops them off (from), if agreed */
+	meet?: Stop | null;
 };
 
 /* ------------------------------------------------------------------ geometry */
@@ -158,19 +163,28 @@ export type Match = {
 	timeGapMin: number | null;
 };
 
-/** Best of the seeker's alternatives for one driver. */
+/**
+ * Best of the seeker's alternatives for one driver. `stops`: where the driver already meets
+ * someone – the way goes there anyway, so a seeker near a stop is on the way too.
+ */
 export function bestMatch(
 	driverLeg: RideLeg,
 	points: SearchPoint[],
 	eventPoint: Point,
 	direction: TravelDirection,
-	travel: TravelTime = straightLine
+	travel: TravelTime = straightLine,
+	stops: Point[] = []
 ): Match | null {
 	if (!hasPoint(driverLeg) || points.length === 0) return null;
 	const home: Point = { lat: driverLeg.lat, lon: driverLeg.lon };
 	let best: Match | null = null;
 	for (const via of points) {
-		const detourMin = detourMinutes(home, via, eventPoint, travel);
+		// the extra minutes to the cheapest part of the way: home → event, home → stop, stop → event
+		const detourMin = Math.min(
+			detourMinutes(home, via, eventPoint, travel),
+			...stops.map((s) => detourMinutes(home, via, s, travel)),
+			...stops.map((s) => detourMinutes(s, via, eventPoint, travel))
+		);
 		let timeGapMin: number | null = null;
 		// only with a time of day on both sides – "Friday" alone fits any Friday time
 		if (driverLeg.time && driverLeg.hasClock && via.time) {
@@ -202,6 +216,8 @@ export type PersonRef = Pick<Participant, 'registrationId' | 'name' | 'contacts'
 export type DriverEntry = PersonRef & {
 	leg: RideLeg;
 	passengers: PersonRef[];
+	/** where this driver already meets someone on the way */
+	stops: Stop[];
 	/** Relative to the viewer (if the viewer is looking for a ride) */
 	match: Match | null;
 };
@@ -222,7 +238,11 @@ export type DirectionView = {
 	role: ViewerRole;
 	myLeg: RideLeg | null;
 	myDriver: PersonRef | null;
+	/** where my driver and I meet, if agreed */
+	myMeet: Stop | null;
 	myPassengers: PersonRef[];
+	/** where I meet my passengers, by passenger */
+	passengerMeets: Record<string, Stop>;
 	drivers: DriverEntry[];
 	seekers: SeekerEntry[];
 };
@@ -252,6 +272,8 @@ export function buildDirectionView(
 	const driverOf = new Map(
 		dirLinks.map((l) => [l.passengerRegistrationId, l.driverRegistrationId])
 	);
+	const stopsOf = (id: string) =>
+		dirLinks.filter((l) => l.driverRegistrationId === id && l.meet).map((l) => l.meet!);
 	const me = viewerId ? byId.get(viewerId) : undefined;
 	const myLeg = me?.legs[direction] ?? null;
 	const canDrive = !!me && drivesNow(me, direction, dirLinks);
@@ -274,7 +296,10 @@ export function buildDirectionView(
 					.map((l) => byId.get(l.passengerRegistrationId))
 					.filter((x): x is Participant => !!x)
 					.map(ref),
-				match: myPoints.length ? bestMatch(leg, myPoints, eventPoint, direction, travel) : null
+				stops: stopsOf(p.registrationId),
+				match: myPoints.length
+					? bestMatch(leg, myPoints, eventPoint, direction, travel, stopsOf(p.registrationId))
+					: null
 			};
 		})
 		.sort(
@@ -298,7 +323,7 @@ export function buildDirectionView(
 				driver: driver ? ref(driver) : null,
 				match:
 					(role === 'driver' || role === 'flexible') && myLeg
-						? bestMatch(myLeg, pts, eventPoint, direction, travel)
+						? bestMatch(myLeg, pts, eventPoint, direction, travel, stopsOf(viewerId!))
 						: null,
 				distanceKm:
 					mine && pts.length ? Math.round(Math.min(...pts.map((x) => distanceKm(mine, x)))) : null
@@ -315,10 +340,13 @@ export function buildDirectionView(
 	const myDriverId = viewerId ? driverOf.get(viewerId) : undefined;
 	const myDriver = myDriverId ? byId.get(myDriverId) : undefined;
 
+	const meetsMine = dirLinks.filter((l) => l.driverRegistrationId === viewerId && l.meet);
 	return {
 		role,
 		myLeg,
 		myDriver: myDriver ? ref(myDriver) : null,
+		myMeet: dirLinks.find((l) => l.passengerRegistrationId === viewerId)?.meet ?? null,
+		passengerMeets: Object.fromEntries(meetsMine.map((l) => [l.passengerRegistrationId, l.meet!])),
 		myPassengers: dirLinks
 			.filter((l) => l.driverRegistrationId === viewerId)
 			.map((l) => byId.get(l.passengerRegistrationId))

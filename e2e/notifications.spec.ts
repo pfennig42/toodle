@@ -43,7 +43,9 @@ test('confirmation, ride hints, ride links, reminders and unsubscribing', async 
 	expect(confirm.text).toContain('Hallo Lea,');
 	// answers go to the organizers, not into the no-reply void
 	expect(confirm.replyTo).toBe('orga@example.org');
-	expect(confirm.text).toContain('Antworte einfach auf diese E-Mail, sie geht an die Orga.');
+	expect(confirm.text).toContain(
+		'Antworte einfach auf diese E-Mail. Deine Nachricht geht direkt an das Orga-Team.'
+	);
 	expect(confirm.text).toContain(`Zur Veranstaltung: http://localhost:4317/e/${simple}`);
 	expect(confirm.text).toMatch(
 		/Anmeldebestätigungen abbestellen: http:\/\/localhost:4317\/unsubscribe\//
@@ -67,7 +69,7 @@ test('confirmation, ride hints, ride links, reminders and unsubscribing', async 
 	expect(hint.text).toContain('Anreise: Anna (Köln-Ehrenfeld) fährt mit dem Auto');
 	expect(hint.text).toContain(`http://localhost:4317/e/${camp}/rides?dir=to`);
 	expect(hint.replyTo).toBe('orga@example.org');
-	expect(hint.text).toContain('Kontaktwege in der Mitfahr-Ansicht');
+	expect(hint.text).toContain('Kontaktmöglichkeiten in der Mitfahr-Ansicht');
 	// a few more job runs must not repeat it
 	await page.waitForTimeout(2500);
 	expect(outbox(lea.email).filter((m) => m.subject.startsWith('Mitfahrgelegenheit'))).toHaveLength(
@@ -112,7 +114,7 @@ test('confirmation, ride hints, ride links, reminders and unsubscribing', async 
 	await expect(anon.getByText(`„Mitfahr-Hinweise“ für ${lea.email} abbestellen?`)).toBeVisible();
 	await anon.getByRole('button', { name: 'Abbestellen' }).click();
 	await expect(
-		anon.getByText('Erledigt. Du bekommst keine „Mitfahr-Hinweise“ mehr.')
+		anon.getByText('Alles klar. Du erhältst keine weiteren Nachrichten zu „Mitfahr-Hinweise“.')
 	).toBeVisible();
 
 	await leaPage.goto('/profile');
@@ -230,7 +232,7 @@ test('two days before, everybody registered is reminded – with their own ride'
 	const annaMail = outbox(anna.email).find((m) => m.subject === subject)!.text;
 	expect(annaMail).toContain('Anreise: Bei dir fahren mit: Ben');
 	// "soon" plus the date – no "in two days", which would be wrong if the job ran late
-	expect(annaMail).toContain('bald ist es so weit – „Herbstfahrt“:');
+	expect(annaMail).toContain('„Herbstfahrt“ findet bald statt:');
 	expect(annaMail).not.toContain('zwei Tagen');
 	expect(outbox(ben.email).find((m) => m.subject === subject)!.text).toContain(
 		'Anreise: Du fährst bei Anna mit'

@@ -3,7 +3,7 @@ import { attendingSpan } from '../attendance.js';
 import type { TravelDirection } from '../forms.js';
 import { db } from './db/index.js';
 import { contact, pickupOption, registration, rideLink, travelLeg, user } from './db/schema.js';
-import { staleLinks, type Link, type Participant } from './ride-matching.js';
+import { staleLinks, type Link, type Participant, type Stop } from './ride-matching.js';
 
 /** All active participants of an event with their legs and contact options. */
 export function loadRideData(eventId: string): { participants: Participant[]; links: Link[] } {
@@ -89,20 +89,31 @@ export function loadRideData(eventId: string): { participants: Participant[]; li
 		.from(rideLink)
 		.where(eq(rideLink.eventId, eventId))
 		.all()
-		.filter((l) => active.has(l.driverRegistrationId) && active.has(l.passengerRegistrationId));
+		.filter((l) => active.has(l.driverRegistrationId) && active.has(l.passengerRegistrationId))
+		.map(({ meetLabel, meetLat, meetLon, ...l }) => ({
+			...l,
+			meet:
+				meetLabel && meetLat !== null && meetLon !== null
+					? { label: meetLabel, lat: meetLat, lon: meetLon }
+					: null
+		}));
 
 	return { participants, links };
 }
 
-/** Connects passenger and driver (replacing an earlier driver of that passenger). */
+/**
+ * Connects passenger and driver (replacing an earlier driver of that passenger).
+ * Returns the new link's id.
+ */
 export function linkRide(
 	eventId: string,
 	direction: TravelDirection,
 	driverRegistrationId: string,
 	passengerRegistrationId: string,
-	createdBy: string
-) {
-	db.transaction(() => {
+	createdBy: string,
+	meet: Stop | null = null
+): string {
+	return db.transaction(() => {
 		db.delete(rideLink)
 			.where(
 				and(
@@ -111,9 +122,18 @@ export function linkRide(
 				)
 			)
 			.run();
-		db.insert(rideLink)
-			.values({ eventId, direction, driverRegistrationId, passengerRegistrationId, createdBy })
-			.run();
+		return db
+			.insert(rideLink)
+			.values({
+				eventId,
+				direction,
+				driverRegistrationId,
+				passengerRegistrationId,
+				createdBy,
+				...meetColumns(meet)
+			})
+			.returning({ id: rideLink.id })
+			.get().id;
 	});
 }
 
@@ -125,6 +145,17 @@ export function getLink(eventId: string, linkId: string) {
 			.where(and(eq(rideLink.id, linkId), eq(rideLink.eventId, eventId)))
 			.get() ?? null
 	);
+}
+
+const meetColumns = (meet: Stop | null) => ({
+	meetLabel: meet?.label ?? null,
+	meetLat: meet?.lat ?? null,
+	meetLon: meet?.lon ?? null
+});
+
+/** Sets (or clears) where the two of a ride meet. */
+export function setRideMeet(linkId: string, meet: Stop | null) {
+	db.update(rideLink).set(meetColumns(meet)).where(eq(rideLink.id, linkId)).run();
 }
 
 export function unlinkRide(linkId: string) {

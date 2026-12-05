@@ -13,9 +13,14 @@ import {
 	linkVisible,
 	restrictView
 } from '#lib/server/ride-matching.js';
-import { buildRidesPage } from '#lib/server/rides-page.js';
-import { getLink, linkRide, loadRideData, unlinkRide } from '#lib/server/rides.js';
+import { buildRidesPage, type Attendee } from '#lib/server/rides-page.js';
+import { canSeeAttendees } from '#lib/server/attendees.js';
+import { listParticipants } from '#lib/server/participants.js';
+import { m } from '#lib/paraglide/messages.js';
+import { getLink, linkRide, loadRideData, setRideMeet, unlinkRide } from '#lib/server/rides.js';
+import { parseMeet } from '#lib/server/ride-meet.js';
 import { notifyRideLink } from '#lib/server/notifications.js';
+import { RIDE_NOTIFY_DELAY } from '$app/env/private';
 import { rideTravelTime } from '#lib/server/routing.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -60,10 +65,29 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const { e, isOrganizer, data, me } = access(params.slug, locals.user.id);
 	const event = { id: e.id, slug: e.slug, title: e.title, timezone: e.timezone };
 	if (!me && !isOrganizer) return { allowed: false as const, event };
+	// the table below the map: everyone who answered – as far as „Wer kommt?“ may show them
+	const attendees = canSeeAttendees(e.attendeeVisibility, {
+		organizer: isOrganizer,
+		answered: true
+	})
+		? listParticipants(e.id).flatMap((p): Attendee[] =>
+				p.status === 'active' || p.status === 'maybe' || p.status === 'declined'
+					? [
+							{
+								registrationId: p.registrationId,
+								name: p.named ? p.name : m.attendees_no_name(),
+								status: p.status,
+								showInList: p.showInList
+							}
+						]
+					: []
+			)
+		: null;
 
 	return buildRidesPage({
 		event,
 		eventPoint: e.lat !== null && e.lon !== null ? { lat: e.lat, lon: e.lon } : null,
+		place: e.locationName || null,
 		rideVisibility: e.rideVisibility,
 		isOrganizer,
 		participants: data.participants,
@@ -71,6 +95,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		me,
 		directions: directionsOf(e.id),
 		requested: url.searchParams.get('dir'),
+		attendees,
 		travel: await rideTravelTime(
 			data.participants,
 			e.lat !== null && e.lon !== null ? { lat: e.lat, lon: e.lon } : null
@@ -106,15 +131,30 @@ export const actions: Actions = {
 			)
 		)
 			return fail(403, { error: 'forbidden' as const });
-		linkRide(e.id, direction, driver!.registrationId, passenger!.registrationId, locals.user.id);
-		void notifyRideLink(
+		const meet = parseMeet(form.get('meet'), passenger!.legs[direction]);
+		if (meet === undefined) return fail(400, { error: 'meet' as const });
+		const id = linkRide(
 			e.id,
 			direction,
 			driver!.registrationId,
 			passenger!.registrationId,
-			locals.user.id
+			locals.user.id,
+			meet
 		);
-		return { linked: true };
+		const actorId = locals.user.id;
+		// Told a little later, so „undo“ in the toast reaches nobody's inbox.
+		setTimeout(() => {
+			if (!getLink(e.id, id)) return;
+			void notifyRideLink(
+				e.id,
+				direction,
+				driver!.registrationId,
+				passenger!.registrationId,
+				actorId,
+				meet?.label ?? null
+			);
+		}, RIDE_NOTIFY_DELAY * 1000);
+		return { linked: id };
 	},
 
 	unlink: async ({ params, locals, request }) => {
@@ -125,6 +165,23 @@ export const actions: Actions = {
 			return fail(403, { error: 'forbidden' as const });
 		unlinkRide(link.id);
 		return { unlinked: true };
+	},
+
+	/** Where the two of a ride meet – either of them (or the organizers) may set or change it. */
+	meet: async ({ params, locals, request }) => {
+		if (!locals.user) redirect(303, '/login');
+		const { e, isOrganizer, data, me } = access(params.slug, locals.user.id);
+		const form = await request.formData();
+		const link = getLink(e.id, String(form.get('link')));
+		if (!link || !canUnlink({ registrationId: me?.registrationId ?? null, isOrganizer }, link))
+			return fail(403, { error: 'forbidden' as const });
+		const passenger = data.participants.find(
+			(p) => p.registrationId === link.passengerRegistrationId
+		);
+		const meet = parseMeet(form.get('meet'), passenger?.legs[link.direction]);
+		if (meet === undefined) return fail(400, { error: 'meet' as const });
+		setRideMeet(link.id, meet);
+		return { meet: true };
 	},
 
 	/** Drivers can switch "take people / full / nobody" right here – one tap. */

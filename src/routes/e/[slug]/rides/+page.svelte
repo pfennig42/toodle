@@ -14,21 +14,23 @@
 	<title>{m.rides_title()} · {ev.title} · {m.app_name()}</title>
 </svelte:head>
 
-<a class="back btn-plain" href={resolve('/e/[slug]', { slug: ev.slug })}
-	><Icon name="chevron-left" size={18} />{ev.title}</a
->
-<h1>{m.rides_title()}</h1>
+<div class="wide">
+	<a class="back btn-plain" href={resolve('/e/[slug]', { slug: ev.slug })}
+		><Icon name="chevron-left" size={18} />{ev.title}</a
+	>
+	<h1>{m.rides_title()}</h1>
 
-{#if !data.allowed}
-	<section class="card empty">
-		<p>{m.rides_not_registered()}</p>
-		<a class="btn btn-primary" href={resolve('/e/[slug]', { slug: ev.slug })}
-			>{m.rides_go_register()}</a
-		>
-	</section>
-{:else}
-	<RidesView {data} editHref="{resolve('/e/[slug]', { slug: ev.slug })}#registration" />
-{/if}
+	{#if !data.allowed}
+		<section class="card empty">
+			<p>{m.rides_not_registered()}</p>
+			<a class="btn btn-primary" href={resolve('/e/[slug]', { slug: ev.slug })}
+				>{m.rides_go_register()}</a
+			>
+		</section>
+	{:else}
+		<RidesView {data} editHref="{resolve('/e/[slug]', { slug: ev.slug })}#registration" />
+	{/if}
+</div>
 
 <style>
 	.back {

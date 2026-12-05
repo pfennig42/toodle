@@ -4,7 +4,7 @@
 
 	/*
 	 * Source of static/og.png, the picture shown with shared links (development only).
-	 * Re-create it with a 1200×630 screenshot of .og about 7 s after load (all picked up).
+	 * Re-create it with a 1200×630 screenshot of .og (the picture in the middle of the drive).
 	 */
 </script>
 
@@ -14,7 +14,7 @@
 		<span>toodle<span class="dot">.</span><span class="tld">lu</span></span>
 	</div>
 	<div class="map">
-		<LandingScene label="" legend={{ driver: '', seeker: '', event: '' }} />
+		<LandingScene progress={0.68} />
 	</div>
 </div>
 

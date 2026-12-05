@@ -135,7 +135,7 @@ const privacyDe: LegalPage = {
 			paragraphs: [
 				'Zu einer Anmeldung speichern wir deine Antworten auf das Formular der Veranstaltung, einen Kommentar und – falls die Veranstaltung danach fragt – deine Reise: wie, wann und von wo bzw. wohin du fährst, ob du Plätze frei hast, und Abholorte.',
 				'Die Veranstalter:innen sehen deine Anmeldung vollständig: Name, E-Mail-Adresse, Kontaktwege, Antworten und Reise (Orte nur als Ort/Stadtteil oder Name eines Bahnhofs bzw. Treffpunkts). Sie können die Liste exportieren und sind für ihre weitere Verwendung selbst verantwortlich.',
-				'Andere Teilnehmende sehen keine Teilnehmendenliste. In der Mitfahr-Ansicht sehen sie – je nach Einstellung der Veranstaltung alle, nur passende oder gar keine – Fahrten mit Name, Kontaktwegen, Ort/Stadtteil und Zeit. Deine Adresse und genaue Koordinaten sieht niemand; sie bleiben auf dem Server und dienen nur der Berechnung von Umwegen.',
+				'Andere Teilnehmende sehen keine Teilnehmendenliste. In der Mitfahr-Ansicht sehen sie – je nach Einstellung der Veranstaltung alle, nur passende oder gar keine – Fahrten mit Name, Kontaktwegen, Ort/Stadtteil und Zeit sowie auf einer Karte einen Punkt, der auf ein 500‑m‑Quadrat gerundet ist. Deine Adresse und genaue Koordinaten sieht niemand; sie bleiben auf dem Server und dienen nur der Berechnung von Umwegen und der Lage dieses gerundeten Punkts.',
 				'Rechtsgrundlage ist die Anmeldung zur Veranstaltung, die du selbst vornimmst (Art. 6 Abs. 1 lit. b DSGVO).'
 			]
 		},
@@ -202,7 +202,7 @@ const privacyEn: LegalPage = {
 			paragraphs: [
 				'With a registration we store your answers to the event’s form, a comment and – if the event asks for it – your travel: how, when and from/to where you travel, whether you have free seats, and pick-up points.',
 				'The organizers see your full registration: name, email address, contact options, answers and travel (places only as town/district or the name of a station or meeting point). They can export the list and are responsible for how they use it.',
-				'Other participants see no list of participants. In the rides view they see – depending on the event’s setting all, only matching or no – rides with name, contact options, town/district and time. Nobody sees your address or exact coordinates; they stay on the server and are only used to estimate detours.',
+				'Other participants see no list of participants. In the rides view they see – depending on the event’s setting all, only matching or no – rides with name, contact options, town/district and time, and on a map a point rounded to a 500 m square. Nobody sees your address or exact coordinates; they stay on the server and are only used to estimate detours and to place that rounded point.',
 				'Legal basis: your registration for the event (Art. 6(1)(b) GDPR).'
 			]
 		},
@@ -269,7 +269,7 @@ const privacyFr: LegalPage = {
 			paragraphs: [
 				'Avec une inscription, nous enregistrons tes réponses au formulaire de l’événement, un commentaire et – si l’événement le demande – ton trajet : comment, quand et d’où/vers où tu voyages, si tu as des places libres, et les points de prise en charge.',
 				'Les organisateur·ices voient ton inscription complète : nom, adresse e-mail, moyens de contact, réponses et trajet (lieux uniquement sous forme de localité/quartier ou nom d’une gare ou d’un point de rencontre). Ils et elles peuvent exporter la liste et sont responsables de son utilisation.',
-				'Les autres participant·es ne voient pas de liste des participant·es. Dans la vue covoiturage, ils voient – selon le réglage de l’événement tous, seulement ceux qui correspondent ou aucun – les trajets avec nom, moyens de contact, localité/quartier et heure. Personne ne voit ton adresse ni tes coordonnées exactes ; elles restent sur le serveur et servent uniquement à estimer les détours.',
+				'Les autres participant·es ne voient pas de liste des participant·es. Dans la vue covoiturage, ils voient – selon le réglage de l’événement tous, seulement ceux qui correspondent ou aucun – les trajets avec nom, moyens de contact, localité/quartier et heure, et sur une carte un point arrondi à un carré de 500 m. Personne ne voit ton adresse ni tes coordonnées exactes ; elles restent sur le serveur et servent uniquement à estimer les détours et à placer ce point arrondi.',
 				'Base légale : ton inscription à l’événement (art. 6, par. 1, b RGPD).'
 			]
 		},
@@ -339,7 +339,7 @@ const privacyNl: LegalPage = {
 			paragraphs: [
 				'Bij een aanmelding bewaren we je antwoorden op het formulier van het evenement, een opmerking en – als het evenement erom vraagt – je reis: hoe, wanneer en van/naar waar je reist, of je plaatsen vrij hebt, en ophaalplekken.',
 				'De organisatoren zien je volledige aanmelding: naam, e-mailadres, contactmogelijkheden, antwoorden en reis (plekken alleen als plaats/wijk of naam van een station of ontmoetingsplek). Ze kunnen de lijst exporteren en zijn zelf verantwoordelijk voor het gebruik ervan.',
-				'Andere deelnemers zien geen deelnemerslijst. In het rittenoverzicht zien ze – afhankelijk van de instelling van het evenement alle, alleen passende of geen – ritten met naam, contactmogelijkheden, plaats/wijk en tijd. Niemand ziet je adres of exacte coördinaten; die blijven op de server en dienen alleen om omwegen te schatten.',
+				'Andere deelnemers zien geen deelnemerslijst. In het rittenoverzicht zien ze – afhankelijk van de instelling van het evenement alle, alleen passende of geen – ritten met naam, contactmogelijkheden, plaats/wijk en tijd, en op een kaart een punt afgerond op een vierkant van 500 m. Niemand ziet je adres of exacte coördinaten; die blijven op de server en dienen alleen om omwegen te schatten en dat afgeronde punt te plaatsen.',
 				'Rechtsgrond: je aanmelding voor het evenement (art. 6 lid 1 sub b AVG).'
 			]
 		},

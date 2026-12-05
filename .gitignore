@@ -32,5 +32,6 @@ project.inlang/cache/
 
 # Playwright
 /e2e/.tmp
+/e2e/.tmp-video
 /test-results
 /playwright-report

@@ -13,6 +13,8 @@ export default defineConfig({
 		baseURL: `http://localhost:${PORT}`,
 		locale: 'de-DE',
 		timezoneId: 'Europe/Berlin',
+		// like behind the reverse proxy in production; login tests use their own address each
+		extraHTTPHeaders: { 'X-Forwarded-For': '192.0.2.1' },
 		trace: 'retain-on-failure'
 	},
 	projects: [
@@ -31,12 +33,16 @@ export default defineConfig({
 		env: {
 			PORT: String(PORT),
 			ORIGIN: `http://localhost:${PORT}`,
+			ADDRESS_HEADER: 'X-Forwarded-For',
+			XFF_DEPTH: '1',
 			DATABASE_URL: E2E_DB,
 			SMTP_HOST: '',
 			// Mails are appended here so tests can read them; the notification job runs every second.
 			MAIL_OUTBOX: E2E_OUTBOX,
 			NOTIFY_INTERVAL: '1',
-			PUSH_OUTBOX: 'e2e/.tmp/push.jsonl'
+			PUSH_OUTBOX: 'e2e/.tmp/push.jsonl',
+			// ride-link mails right away, not after the undo window
+			RIDE_NOTIFY_DELAY: '0'
 		}
 	}
 });

@@ -71,8 +71,8 @@ test('guests register without an account – name and e-mail at the end', async 
 	// name and e-mail are required
 	await answerQuestions(page);
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByText('Bitte gib deinen Namen an.')).toBeVisible();
-	await expect(page.getByText('Bitte gib eine gültige E-Mail-Adresse an.')).toBeVisible();
+	await expect(page.getByText('Gib bitte deinen Namen an.')).toBeVisible();
+	await expect(page.getByText('Bitte gib eine gültige E-Mail-Adresse ein.')).toBeVisible();
 
 	const email = uniqueEmail('gast');
 	await page.getByLabel('Name', { exact: true }).fill('Gerda Gast');
@@ -82,7 +82,7 @@ test('guests register without an account – name and e-mail at the end', async 
 	// registered, logged in on this device, all info by mail – no confirmation step
 	await expect(page.getByText('Du bist dabei!')).toBeVisible();
 	await expect(
-		page.getByText(`Wir haben dir alle Infos zur Veranstaltung an ${email} geschickt.`)
+		page.getByText(`Wir haben dir die Infos zur Veranstaltung an ${email} geschickt.`)
 	).toBeVisible();
 	const mails = outbox(email);
 	expect(mails).toHaveLength(1);
@@ -117,7 +117,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 
 	await expect(page.getByText('Du bist dabei!')).toBeVisible();
-	await expect(page.getByText(/gibt es schon ein Konto/)).toBeVisible();
+	await expect(page.getByText(/gibt es bereits ein Konto/)).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Mit dieser E-Mail anmelden' })).toBeVisible();
 	// not logged in: no rides view here, the account's name is untouched
 	await page.goto(`/e/${slug}`);
@@ -139,7 +139,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	await page.getByLabel('E-Mail', { exact: true }).fill(kim.email);
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(
-		page.getByText('Zu dieser E-Mail-Adresse gibt es schon eine Anmeldung.')
+		page.getByText('Mit dieser E-Mail-Adresse bist du bereits angemeldet.')
 	).toBeVisible();
 
 	// nor brought back after the owner withdrew it
@@ -151,7 +151,7 @@ test('a known e-mail: registered for that account, but this device is not logged
 	await page.getByLabel('E-Mail', { exact: true }).fill(kim.email);
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
 	await expect(
-		page.getByText('Zu dieser E-Mail-Adresse gibt es schon eine Anmeldung.')
+		page.getByText('Mit dieser E-Mail-Adresse bist du bereits angemeldet.')
 	).toBeVisible();
 	expect(activeRegistrations(kim.userId, slug)).toBe(0);
 	await ownerCtx.close();

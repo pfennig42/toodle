@@ -3,11 +3,11 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { landing } from '#lib/landing.js';
-	import LandingScene from './LandingScene.svelte';
+	import DemoVideo from './DemoVideo.svelte';
 	import SocialMeta from './SocialMeta.svelte';
 
 	/**
-	 * The start page when logged out: who made it and why, a picture of the idea, the example,
+	 * The start page when logged out: who made it and why, a short film of how it works, the example,
 	 * and plainly what happens to data. No marketing devices; details on /about.
 	 */
 	const t = $derived(landing(getLocale()).home);
@@ -26,10 +26,7 @@
 		</p>
 	</section>
 
-	<LandingScene
-		label={t.scene.label}
-		legend={{ driver: t.scene.driver, seeker: t.scene.seeker, event: t.scene.event }}
-	/>
+	<DemoVideo lang={getLocale()} label={t.video} />
 
 	<section>
 		<h2>{t.steps.title}</h2>

@@ -1,117 +1,321 @@
-<script lang="ts">
-	/**
-	 * The idea of toodle in one picture: people from different places, a star for the event.
-	 * Two cars set off and pick up who is on their way. Plain SVG; the cars move with SMIL
-	 * (exact on a path in every browser), everything else with CSS on the same 10 s loop.
-	 * With reduced motion it is a still picture of the end state.
-	 */
-	let {
-		label,
-		legend
-	}: {
+<script lang="ts" module>
+	/** Who is in the picture – the same people as in the example at /demo. */
+	export const SCENE_PEOPLE = ['jonas', 'lena', 'mia', 'sara', 'ida', 'ben'] as const;
+	export type ScenePerson = (typeof SCENE_PEOPLE)[number];
+
+	export type SceneText = {
 		/** what happens, for screen readers */
 		label: string;
-		legend: { driver: string; seeker: string; event: string };
+		driver: string;
+		seeker: string;
+		transit: string;
+		event: string;
+		/** the detour to pick up Mia, „+4 min“ */
+		detour: string;
+		/** the station's label, „Stn.“ */
+		station: string;
+		/** link from a person to the example */
+		demo: string;
+		/** before anyone is picked: „Tap someone …“ */
+		hint: string;
+		people: Record<ScenePerson, { area: string; text: string }>;
+	};
+</script>
+
+<script lang="ts">
+	import { resolve } from '$app/paths';
+
+	/**
+	 * The idea of toodle in one picture, told by `progress` (0 → 1, the page plays it in a loop):
+	 * six people each on their own way to the event; then two cars set off, one makes a small
+	 * detour, one picks up Ben at the station where his train arrives – six people, two cars,
+	 * one train. Every state is drawn from `progress`. A tap on a
+	 * person tells who they are and leads to the example.
+	 */
+	let {
+		progress = 1,
+		t = null
+	}: {
+		progress?: number;
+		/** without texts (the share picture): no legend, nothing to tap */
+		t?: SceneText | null;
 	} = $props();
 
-	const STAR = { x: 332, y: 124 };
-	// route points: start, pick-ups …, event. Fractions along the way were measured for the timing.
-	const routeA = 'M40 64 L122 92 L206 98 L332 124';
-	const routeB = 'M64 206 L176 172 L332 124';
+	type P = [number, number];
+	const E: P = [340, 120];
+	const T: P = [262, 186]; // the station
+	const at = {
+		jonas: [36, 40],
+		lena: [118, 66],
+		mia: [196, 112],
+		sara: [46, 172],
+		ida: [150, 160],
+		ben: [40, 244]
+	} satisfies Record<ScenePerson, P>;
+	const NAMES: Record<ScenePerson, string> = {
+		jonas: 'Jonas',
+		lena: 'Lena',
+		mia: 'Mia',
+		sara: 'Sara',
+		ida: 'Ida',
+		ben: 'Ben'
+	};
+	const KIND: Record<ScenePerson, 'driver' | 'seeker' | 'transit'> = {
+		jonas: 'driver',
+		lena: 'seeker',
+		mia: 'seeker',
+		sara: 'driver',
+		ida: 'seeker',
+		ben: 'transit'
+	};
+	/** the two examples' personas – everyone else opens the example as it is */
+	const PERSONA: Partial<Record<ScenePerson, string>> = { jonas: 'jonas', lena: 'lena' };
 
-	type Person = { x: number; y: number; name: string; hue: number; pick?: 1 | 2 | 3 };
-	const drivers: Person[] = [
-		{ x: 40, y: 64, name: 'J', hue: 150 },
-		{ x: 64, y: 206, name: 'S', hue: 30 }
+	// where the two cars park: side by side next to the star, never on top of each other
+	const parkA: P = [312, 104];
+	const parkB: P = [322, 141];
+	const routeA: P[] = [at.jonas, at.lena, at.mia, parkA];
+	const routeB: P[] = [at.sara, at.ida, T, parkB];
+	const rail: P[] = [
+		[0, 254],
+		[262, 186],
+		[380, 158]
 	];
-	const seekers: Person[] = [
-		{ x: 122, y: 92, name: 'L', hue: 270, pick: 1 },
-		{ x: 206, y: 98, name: 'M', hue: 330, pick: 2 },
-		{ x: 176, y: 172, name: 'I', hue: 200, pick: 3 }
-	];
-	// others: on the bus, or not decided yet – they are part of the event too
-	const others: Person[] = [
-		{ x: 252, y: 40, name: 'N', hue: 90 },
-		{ x: 262, y: 208, name: 'B', hue: 0 }
-	];
-	const all = [...drivers, ...seekers, ...others];
+	const benRide: P[] = [at.ben, T];
 
-	const carPath =
+	const dist = (a: P, b: P) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+	const total = (pts: P[]) => pts.slice(1).reduce((s, p, i) => s + dist(pts[i], p), 0);
+	/** distance from the start of a route to one of its points */
+	const upTo = (pts: P[], k: number) => total(pts.slice(0, k + 1));
+	function pointAt(pts: P[], d: number): P {
+		for (let i = 1; i < pts.length; i++) {
+			const seg = dist(pts[i - 1], pts[i]);
+			if (d <= seg) {
+				const f = seg ? d / seg : 0;
+				return [
+					pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f,
+					pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f
+				];
+			}
+			d -= seg;
+		}
+		return pts[pts.length - 1];
+	}
+	const line = (pts: P[]) => pts.map((p) => p.join(',')).join(' ');
+	const clamp = (x: number) => Math.min(1, Math.max(0, x));
+
+	const lenA = total(routeA);
+	const lenB = total(routeB);
+	const pickLena = upTo(routeA, 1);
+	const pickMia = upTo(routeA, 2);
+	const pickIda = upTo(routeB, 1);
+	const pickBen = upTo(routeB, 2);
+	// Ben's train is at the station a little before Sara gets there
+	const benArrives = (pickBen / lenB) * 0.8;
+
+	// The story: 0–0.25 everyone on their own · 0.3–0.45 the routes appear · 0.45–0.95 the drive
+	const p = $derived(clamp(progress));
+	const alone = $derived(clamp((0.35 - p) / 0.1));
+	const routes = $derived(clamp((p - 0.3) / 0.15));
+	const drive = $derived(clamp((p - 0.45) / 0.5));
+	// setting off gently and slowing down to park, like cars do
+	const go = $derived((1 - Math.cos(Math.PI * drive)) / 2);
+	const dA = $derived(go * lenA);
+	const dB = $derived(go * lenB);
+	const arrived = $derived(drive >= 1);
+	// „+4 min“ only while Jonas drives the detour to Mia
+	const detourShown = $derived(
+		Math.min(clamp((dA - pickLena + 10) / 20), clamp((pickMia + 50 - dA) / 20))
+	);
+	const carA = $derived(pointAt(routeA, dA));
+	const carB = $derived(pointAt(routeB, dB));
+	const ben = $derived(pointAt(benRide, clamp(go / benArrives) * total(benRide)));
+	const picked = $derived({
+		lena: dA >= pickLena,
+		mia: dA >= pickMia,
+		ida: dB >= pickIda,
+		ben: dB >= pickBen
+	});
+	const seatsA = $derived(Number(picked.lena) + Number(picked.mia));
+	const seatsB = $derived(Number(picked.ida) + Number(picked.ben));
+
+	let selected = $state<ScenePerson | null>(null);
+	const toggle = (who: ScenePerson) => (selected = selected === who ? null : who);
+	const onKey = (e: KeyboardEvent, who: ScenePerson) => {
+		if (e.key === 'Enter' || e.key === ' ') {
+			e.preventDefault();
+			toggle(who);
+		}
+	};
+
+	const carIcon =
 		'M5 16H3.5a.5.5 0 0 1-.5-.5V12l2.2-4.4a1 1 0 0 1 .9-.6h11.8a1 1 0 0 1 .9.6L21 12v3.5a.5.5 0 0 1-.5.5H19M9 16h6M3 12h18M7 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z';
 </script>
 
+{#snippet seats(x: number, y: number, taken: number, below: boolean)}
+	{#each [0, 1, 2] as i (i)}
+		<circle
+			class="seat"
+			class:taken={i < taken}
+			cx={x - 7 + i * 7}
+			cy={y + (below ? 17 : -16)}
+			r="2.6"
+		/>
+	{/each}
+{/snippet}
+
+{#snippet car(pos: P, taken: number, who: ScenePerson, below = false)}
+	<!-- on the road, the car is its driver: tapping it tells about them -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<g
+		class="car"
+		class:selected={selected === who}
+		transform="translate({pos[0]} {pos[1]})"
+		role={t ? 'button' : undefined}
+		tabindex={t ? 0 : undefined}
+		aria-label={t ? NAMES[who] : undefined}
+		aria-pressed={t ? selected === who : undefined}
+		onclick={t ? () => toggle(who) : undefined}
+		onkeydown={t ? (e) => onKey(e, who) : undefined}
+	>
+		<circle class="hit" r="17" />
+		<circle class="body" r="11" />
+		{#if arrived}
+			<!-- there: a tick instead of the car -->
+			<path class="tick" d="M-5 0.5l3.5 3.5L5.5-4" />
+		{:else}
+			<path d={carIcon} transform="translate(-7.2 -7.6) scale(0.6)" />
+		{/if}
+	</g>
+	{@render seats(pos[0], pos[1], taken, below)}
+{/snippet}
+
 <figure class="scene">
-	<svg viewBox="0 0 380 240" role="img" aria-label={label}>
-		<!-- a few roads, nothing more: it's a diagram, not a map -->
-		<g class="land" aria-hidden="true">
-			<path class="road" d="M0 40 C 80 50, 160 70, 230 80 S 330 110, 390 120" />
-			<path class="road" d="M30 240 C 70 200, 150 190, 220 160 S 320 130, 390 150" />
+	<svg
+		viewBox="0 0 380 260"
+		role="group"
+		aria-label={t?.label}
+		aria-hidden={t ? undefined : 'true'}
+	>
+		<!-- the land: two roads and the railway, always there -->
+		<polyline class="road" points={line(routeA)} />
+		<polyline class="road" points={line(routeB)} />
+		<polyline class="rail" points={line(rail)} />
+		<polyline class="rail-ties" points={line(rail)} />
+		<g class="station" transform="translate({T[0]} {T[1]})">
+			<rect x="-7" y="-5" width="14" height="10" rx="2" />
+			{#if t}<text y="20">{t.station}</text>{/if}
 		</g>
 
-		<!-- the routes, drawn while the cars drive -->
-		<path class="route route-a" d={routeA} pathLength="1" />
-		<path class="route route-b" d={routeB} pathLength="1" />
+		<!-- before: everyone on their own -->
+		<g class="alone" style:opacity={alone}>
+			{#each SCENE_PEOPLE as who (who)}
+				<line x1={at[who][0]} y1={at[who][1]} x2={E[0]} y2={E[1]} />
+			{/each}
+		</g>
+
+		<!-- after: two routes -->
+		<polyline
+			class="route"
+			points={line(routeA)}
+			pathLength="1"
+			style:stroke-dashoffset={1 - routes}
+		/>
+		<polyline
+			class="route"
+			points={line(routeB)}
+			pathLength="1"
+			style:stroke-dashoffset={1 - routes}
+		/>
+		{#if t}
+			<text class="detour" x={at.mia[0] + 10} y={at.mia[1] + 20} style:opacity={detourShown}
+				>{t.detour}</text
+			>
+		{/if}
 
 		<!-- the event -->
-		<g class="event" transform="translate({STAR.x} {STAR.y})">
-			<circle class="halo" r="22" />
-			<circle class="pin" r="15" />
-			<path
-				class="star"
-				d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"
-				transform="translate(-8.4 -8.2) scale(0.7)"
-			/>
-		</g>
+		<path
+			class="event"
+			d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"
+			transform="translate({E[0] - 14} {E[1] - 14}) scale(1.15)"
+		/>
 
-		<!-- people -->
-		{#each all as p, i (i)}
-			{@const kind = drivers.includes(p) ? 'driver' : seekers.includes(p) ? 'seeker' : 'other'}
-			<g class="person-pos" transform="translate({p.x} {p.y})">
-				<g class="person {kind}" style="--i: {i}" data-pick={p.pick}>
-					<circle r="11" />
-					<text dy="0.35em">{p.name}</text>
+		<!-- people: waiting where they start until somebody picks them up -->
+		{#each SCENE_PEOPLE as who (who)}
+			{@const kind = KIND[who]}
+			{@const gone =
+				kind === 'driver'
+					? drive > 0
+					: kind === 'transit'
+						? picked.ben
+						: picked[who as 'lena' | 'mia' | 'ida']}
+			{@const pos = who === 'ben' ? ben : at[who]}
+			{#if !gone}
+				<!-- a button only with texts; without (the share picture) it's just a drawing -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<g
+					class="person {kind}"
+					class:selected={selected === who}
+					transform="translate({pos[0]} {pos[1]})"
+					role={t ? 'button' : undefined}
+					tabindex={t ? 0 : undefined}
+					aria-label={t ? NAMES[who] : undefined}
+					aria-pressed={t ? selected === who : undefined}
+					onclick={t ? () => toggle(who) : undefined}
+					onkeydown={t ? (e) => onKey(e, who) : undefined}
+				>
+					<circle class="hit" r="17" />
+					{#if kind === 'transit'}
+						<rect class="mark" x="-9" y="-9" width="18" height="18" rx="4" />
+					{:else}
+						<circle class="mark" r="9.5" />
+					{/if}
+					<text dy="0.35em">{NAMES[who][0]}</text>
 				</g>
-			</g>
+			{/if}
 		{/each}
 
-		<!-- the cars -->
-		{#each [{ path: routeA, cls: 'car-a', times: '0;0.12;0.45;1' }, { path: routeB, cls: 'car-b', times: '0;0.3;0.58;1' }] as car (car.cls)}
-			<g class="car {car.cls}">
-				<circle r="12" />
-				<path d={carPath} transform="translate(-7.2 -7.6) scale(0.6)" />
-				<animateMotion
-					dur="10s"
-					repeatCount="indefinite"
-					path={car.path}
-					keyPoints="0;0;1;1"
-					keyTimes={car.times}
-					calcMode="linear"
-				/>
-			</g>
-		{/each}
+		<!-- the cars, once they're on the road -->
+		{#if drive > 0}
+			{@render car(carA, seatsA, 'jonas')}
+			{@render car(carB, seatsB, 'sara', true)}
+		{/if}
 	</svg>
 
-	<figcaption class="legend">
-		<span><span class="key key-driver"></span>{legend.driver}</span>
-		<span><span class="key key-seeker"></span>{legend.seeker}</span>
-		<span><span class="key key-event"></span>{legend.event}</span>
-	</figcaption>
+	{#if t}
+		<figcaption>
+			<span class="legend">
+				<span><i class="key driver"></i>{t.driver}</span>
+				<span><i class="key seeker"></i>{t.seeker}</span>
+				<span><i class="key transit"></i>{t.transit}</span>
+				<span><i class="key event"></i>{t.event}</span>
+			</span>
+			<span class="who" aria-live="polite">
+				{#if selected}
+					{@const persona = PERSONA[selected]}
+					<strong>{NAMES[selected]}</strong> · {t.people[selected].area} · {t.people[selected].text}
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved path plus query -->
+					<!-- loading it switches the example to that person: only when tapped, not on hover -->
+					<a
+						href={resolve('/demo') + (persona ? `?as=${persona}` : '')}
+						data-sveltekit-preload-data="tap">{t.demo}</a
+					>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				{:else}
+					<span class="hint">{t.hint}</span>
+				{/if}
+			</span>
+		</figcaption>
+	{/if}
 </figure>
 
 <style>
 	.scene {
 		margin: 0;
-		padding: var(--space-3) var(--space-3) var(--space-4);
+		padding: var(--space-3);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
 		background: var(--surface);
-	}
-
-	@media (max-width: 30rem) {
-		.scene {
-			margin-inline: calc(-1 * var(--space-2));
-			padding: var(--space-2) var(--space-1) var(--space-3);
-		}
 	}
 
 	svg {
@@ -119,299 +323,137 @@
 		width: 100%;
 		height: auto;
 		overflow: hidden;
-		border-radius: var(--radius);
+		font-family: var(--font);
 	}
-
-	/* ----------------------------------------------------------- land */
 
 	.road {
 		fill: none;
-		stroke: color-mix(in srgb, var(--text-muted) 22%, transparent);
-		stroke-width: 3;
+		stroke: var(--border);
+		stroke-width: 7;
 		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 
-	/* ----------------------------------------------------------- routes */
+	.rail {
+		fill: none;
+		stroke: var(--text-muted);
+		stroke-width: 1.5;
+		opacity: 0.6;
+	}
+
+	.rail-ties {
+		fill: none;
+		stroke: var(--text-muted);
+		stroke-width: 6;
+		stroke-dasharray: 1.5 6;
+		opacity: 0.5;
+	}
+
+	.station rect {
+		fill: var(--surface);
+		stroke: var(--text-muted);
+		stroke-width: 1.5;
+	}
+
+	.station text,
+	.detour {
+		fill: var(--text-muted);
+		font-family: var(--font-mono);
+		font-size: 10px;
+		text-anchor: middle;
+	}
+
+	.detour {
+		text-anchor: start;
+	}
+
+	.alone line {
+		stroke: var(--text-muted);
+		stroke-width: 1;
+		stroke-dasharray: 3 4;
+	}
+
 	.route {
 		fill: none;
 		stroke: var(--accent);
-		stroke-width: 3.5;
+		stroke-width: 3;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-		stroke-dasharray: 1;
-		stroke-dashoffset: 1;
+		stroke-dasharray: 1 1;
 	}
 
-	.route-a {
-		animation: draw-a 10s linear infinite;
-	}
-
-	.route-b {
-		animation: draw-b 10s linear infinite;
-	}
-
-	@keyframes draw-a {
-		0%,
-		12% {
-			stroke-dashoffset: 1;
-			opacity: 1;
-		}
-		45%,
-		86% {
-			stroke-dashoffset: 0;
-			opacity: 1;
-		}
-		95%,
-		100% {
-			stroke-dashoffset: 0;
-			opacity: 0;
-		}
-	}
-
-	@keyframes draw-b {
-		0%,
-		30% {
-			stroke-dashoffset: 1;
-			opacity: 1;
-		}
-		58%,
-		86% {
-			stroke-dashoffset: 0;
-			opacity: 1;
-		}
-		95%,
-		100% {
-			stroke-dashoffset: 0;
-			opacity: 0;
-		}
-	}
-
-	/* ----------------------------------------------------------- event */
-	.pin {
+	.event {
 		fill: var(--highlight);
-	}
-
-	.star {
-		fill: #fff;
-	}
-
-	.halo {
-		fill: var(--highlight);
-		opacity: 0;
-		transform-box: fill-box;
-		transform-origin: center;
-		animation: arrive 10s var(--ease) infinite;
-	}
-
-	/* a soft pulse each time a car arrives */
-	@keyframes arrive {
-		0%,
-		44% {
-			opacity: 0;
-			transform: scale(0.7);
-		}
-		46% {
-			opacity: 0.35;
-			transform: scale(1);
-		}
-		52% {
-			opacity: 0;
-			transform: scale(1.5);
-		}
-		57% {
-			opacity: 0;
-			transform: scale(0.7);
-		}
-		59% {
-			opacity: 0.35;
-			transform: scale(1);
-		}
-		65%,
-		100% {
-			opacity: 0;
-			transform: scale(1.5);
-		}
-	}
-
-	/* ----------------------------------------------------------- people */
-	.person {
-		transform-box: fill-box;
-		transform-origin: center;
-		animation: pop 0.5s var(--ease) both;
-		animation-delay: calc(var(--i) * 80ms);
-	}
-
-	.person circle {
-		fill: var(--surface-2);
 		stroke: var(--surface);
-		stroke-width: 2.5;
+		stroke-width: 1.2;
 	}
 
 	.person text {
 		fill: var(--text);
-		font-size: 11px;
+		font-size: 10px;
 		font-weight: 700;
 		text-anchor: middle;
+		pointer-events: none;
 	}
 
-	.driver circle {
+	.person .hit {
+		fill: transparent;
+	}
+
+	.person[role='button'] {
+		cursor: pointer;
+		outline: none;
+	}
+
+	.person .mark {
+		fill: var(--surface);
+		stroke: var(--accent);
+		stroke-width: 2.5;
+	}
+
+	.person.driver .mark {
 		fill: var(--accent);
 	}
 
-	.driver text {
+	.person.driver text {
 		fill: var(--accent-text);
 	}
 
-	.other {
-		opacity: 0.6;
-	}
-
-	/* seekers: dashed ring while waiting, green once a car came by */
-	.seeker circle {
+	.person.transit .mark {
 		stroke: var(--text-muted);
-		stroke-width: 1.5;
-		stroke-dasharray: 3 2.5;
 	}
 
-	.seeker[data-pick] {
-		animation:
-			pop 0.5s var(--ease) both,
-			picked-1 10s linear infinite;
-		animation-delay: calc(var(--i) * 80ms), 0s;
+	.person.selected .mark,
+	.person:focus-visible .mark {
+		stroke: var(--text);
+		stroke-width: 3;
 	}
 
-	.seeker[data-pick='2'] {
-		animation-name: pop, picked-2;
-	}
-
-	.seeker[data-pick='3'] {
-		animation-name: pop, picked-3;
-	}
-
-	.seeker[data-pick] circle {
-		animation: picked-ring-1 10s linear infinite;
-	}
-
-	.seeker[data-pick='2'] circle {
-		animation-name: picked-ring-2;
-	}
-
-	.seeker[data-pick='3'] circle {
-		animation-name: picked-ring-3;
-	}
-
-	/* scale bump when the car arrives at them */
-	@keyframes picked-1 {
-		0%,
-		21% {
-			transform: scale(1);
-		}
-		23% {
-			transform: scale(1.25);
-		}
-		26%,
-		100% {
-			transform: scale(1);
-		}
-	}
-
-	@keyframes picked-2 {
-		0%,
-		30% {
-			transform: scale(1);
-		}
-		32% {
-			transform: scale(1.25);
-		}
-		35%,
-		100% {
-			transform: scale(1);
-		}
-	}
-
-	@keyframes picked-3 {
-		0%,
-		41% {
-			transform: scale(1);
-		}
-		43% {
-			transform: scale(1.25);
-		}
-		46%,
-		100% {
-			transform: scale(1);
-		}
-	}
-
-	@keyframes picked-ring-1 {
-		0%,
-		21.5% {
-			stroke: var(--text-muted);
-			stroke-dasharray: 3 2.5;
-		}
-		22%,
-		90% {
-			stroke: var(--accent);
-			stroke-dasharray: none;
-			stroke-width: 3;
-		}
-		97%,
-		100% {
-			stroke: var(--text-muted);
-			stroke-dasharray: 3 2.5;
-		}
-	}
-
-	@keyframes picked-ring-2 {
-		0%,
-		30.5% {
-			stroke: var(--text-muted);
-			stroke-dasharray: 3 2.5;
-		}
-		31%,
-		90% {
-			stroke: var(--accent);
-			stroke-dasharray: none;
-			stroke-width: 3;
-		}
-		97%,
-		100% {
-			stroke: var(--text-muted);
-			stroke-dasharray: 3 2.5;
-		}
-	}
-
-	@keyframes picked-ring-3 {
-		0%,
-		41.5% {
-			stroke: var(--text-muted);
-			stroke-dasharray: 3 2.5;
-		}
-		42%,
-		90% {
-			stroke: var(--accent);
-			stroke-dasharray: none;
-			stroke-width: 3;
-		}
-		97%,
-		100% {
-			stroke: var(--text-muted);
-			stroke-dasharray: 3 2.5;
-		}
-	}
-
-	@keyframes pop {
-		from {
-			opacity: 0;
-			transform: scale(0.3);
-		}
-	}
-
-	/* ----------------------------------------------------------- cars */
-	.car circle {
+	.car .body {
 		fill: var(--accent);
-		stroke: var(--surface);
-		stroke-width: 2.5;
+	}
+
+	.car .tick {
+		fill: none;
+		stroke: var(--accent-text);
+		stroke-width: 2.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.car .hit {
+		fill: transparent;
+	}
+
+	.car[role='button'] {
+		cursor: pointer;
+		outline: none;
+	}
+
+	.car.selected .body,
+	.car:focus-visible .body {
+		stroke: var(--text);
+		stroke-width: 3;
 	}
 
 	.car path {
@@ -422,102 +464,86 @@
 		stroke-linejoin: round;
 	}
 
-	.car-a {
-		animation: car-a 10s linear infinite;
+	.seat {
+		fill: var(--surface);
+		stroke: var(--accent);
+		stroke-width: 1.2;
 	}
 
-	.car-b {
-		animation: car-b 10s linear infinite;
+	.seat.taken {
+		fill: var(--accent);
 	}
 
-	/* visible while driving, gone into the event when they arrive */
-	@keyframes car-a {
-		0%,
-		11% {
-			opacity: 0;
-		}
-		12%,
-		44% {
-			opacity: 1;
-		}
-		47%,
-		100% {
-			opacity: 0;
-		}
+	figcaption {
+		display: grid;
+		gap: var(--space-2);
+		margin-top: var(--space-2);
+		font-size: var(--fs-caption);
+		color: var(--text-muted);
 	}
 
-	@keyframes car-b {
-		0%,
-		29% {
-			opacity: 0;
-		}
-		30%,
-		57% {
-			opacity: 1;
-		}
-		60%,
-		100% {
-			opacity: 0;
-		}
-	}
-
-	/* ----------------------------------------------------------- legend */
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
 		gap: var(--space-1) var(--space-4);
-		margin-top: var(--space-2);
-		color: var(--text-muted);
-		font-size: var(--fs-caption);
 	}
 
-	.legend > span {
+	.legend span {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
 	}
 
-	.key {
-		width: 0.75rem;
-		height: 0.75rem;
-		border-radius: 50%;
+	.who {
+		min-height: 1.5em;
+		color: var(--text);
+		font-size: var(--fs-callout);
 	}
 
-	.key-driver {
+	.hint {
+		color: var(--text-muted);
+		font-size: var(--fs-caption);
+	}
+
+	.who a {
+		margin-left: var(--space-1);
+	}
+
+	.key {
+		display: inline-block;
+		width: 0.7rem;
+		height: 0.7rem;
+		border-radius: 50%;
+		box-sizing: border-box;
+	}
+
+	.key.driver {
 		background: var(--accent);
 	}
 
-	.key-seeker {
-		border: 1.5px dashed var(--text-muted);
+	.key.seeker {
+		border: 2px solid var(--accent);
 	}
 
-	.key-event {
+	.key.transit {
+		border: 2px solid var(--text-muted);
+		border-radius: 3px;
+	}
+
+	.key.event {
 		background: var(--highlight);
-	}
-
-	/* a still picture: everyone picked up, routes drawn */
-	@media (prefers-reduced-motion: reduce) {
-		.route,
-		.halo,
-		.person,
-		.seeker[data-pick],
-		.seeker[data-pick] circle {
-			animation: none;
-		}
-
-		.route {
-			stroke-dashoffset: 0;
-		}
-
-		.seeker[data-pick] circle {
-			stroke: var(--accent);
-			stroke-dasharray: none;
-			stroke-width: 3;
-		}
-
-		.car {
-			display: none;
-		}
+		clip-path: polygon(
+			50% 0,
+			62% 36%,
+			100% 38%,
+			70% 60%,
+			80% 100%,
+			50% 76%,
+			20% 100%,
+			30% 60%,
+			0 38%,
+			38% 36%
+		);
+		border-radius: 0;
 	}
 </style>

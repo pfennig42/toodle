@@ -12,9 +12,11 @@ const PAGES = `toodle-pages-${version}`;
 const OFFLINE_PAGE = '/offline.html';
 
 // Manifest paths are relative to the base path; turn them into absolute pathnames.
-const ASSETS = [...immutable, ...assets].map(
-	({ path }) => new URL(path, sw.registration.scope).pathname
-);
+// Not the start page's demo videos: several megabytes each, of which a visitor plays one –
+// they stream from the server (with range requests, which a cached copy can't answer).
+const ASSETS = [...immutable, ...assets]
+	.filter(({ path }) => !/^\/?video\//.test(path))
+	.map(({ path }) => new URL(path, sw.registration.scope).pathname);
 
 sw.addEventListener('install', (event) => {
 	event.waitUntil(

@@ -43,7 +43,7 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 	await ready(page);
 	await pickDates(page, localDateTime(30, 18).slice(0, 10), localDateTime(32, 18).slice(0, 10));
 	await page.getByLabel('Beginn: Uhrzeit angeben').click();
-	await page.getByLabel('Beginn: Uhrzeit (optional)').fill('18:00');
+	await page.getByLabel('Beginn: Uhrzeit (freiwillig)').fill('18:00');
 	await page.getByLabel('Name des Ortes').fill('Jugendhof Waldheim');
 	await page.locator('#event-address').fill('Waldheim');
 	await page.getByRole('button', { name: /Am Wald 3/ }).click();
@@ -65,7 +65,7 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 
 	// add a choice question
 	await page.locator('summary', { hasText: 'Frage hinzufügen' }).click();
-	await expect(page.getByText('Was möchtest du von deinen Gästen wissen?')).toBeVisible();
+	await expect(page.getByText('Was möchtest du deine Gäste fragen?')).toBeVisible();
 	await expect(page.getByRole('button', { name: /Reise & Mitfahrt/ })).toHaveCount(0);
 	await page.getByRole('button', { name: /Eine Antwort auswählen/ }).click();
 	await page.getByLabel('Deine Frage').fill('Wie isst du?');
@@ -87,9 +87,9 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 	await page.getByLabel('Deine Frage').fill('Ich habe die Datenschutzerklärung gelesen');
 	// explanation and links can be added – and removed again
 	await page.getByRole('button', { name: 'Erklärung', exact: true }).click();
-	await page.getByLabel('Erklärung für deine Gäste').fill('wird gleich wieder entfernt');
+	await page.getByLabel('Hinweis für deine Gäste').fill('wird gleich wieder entfernt');
 	await page.getByRole('button', { name: 'Erklärung entfernen' }).click();
-	await expect(page.getByLabel('Erklärung für deine Gäste')).toHaveCount(0);
+	await expect(page.getByLabel('Hinweis für deine Gäste')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Erklärung', exact: true })).toBeFocused();
 	await page.getByRole('button', { name: 'Link', exact: true }).click();
 	await expect(page.getByLabel('Link-Adresse')).toBeFocused();
@@ -108,7 +108,7 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 
 	// the preview shows the form as guests see it
 	await page.getByRole('button', { name: 'Vorschau' }).click();
-	await expect(page.getByText('So sieht es für deine Gäste aus:')).toBeVisible();
+	await expect(page.getByText('So sehen deine Gäste das Formular:')).toBeVisible();
 	await expect(page.getByText('Vegetarisch')).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Datenschutzerklärung/ })).toHaveAttribute(
 		'href',
@@ -161,7 +161,7 @@ test('organizer creates, builds, publishes, duplicates and deletes an event', as
 	const travelSwitch = page.getByRole('switch', { name: 'Reise & Mitfahrt abfragen' });
 	await travelSwitch.uncheck();
 	await expect(
-		page.getByText(/Ohne Reiseangaben gibt es keine Mitfahrgelegenheiten/)
+		page.getByText(/Ohne Angaben zur Anreise können keine Mitfahrgelegenheiten gefunden werden/)
 	).toBeVisible();
 	await press(page.getByRole('button', { name: 'Speichern' }));
 	await expect(page.getByText('Alles gespeichert')).toBeVisible();
@@ -272,9 +272,9 @@ test('drafts and other people’s events are not accessible', async ({ page, con
 	// a single day: the same day twice
 	await pickDates(page, localDateTime(10, 10).slice(0, 10), localDateTime(10, 16).slice(0, 10));
 	await page.getByLabel('Beginn: Uhrzeit angeben').click();
-	await page.getByLabel('Beginn: Uhrzeit (optional)').fill('10:00');
+	await page.getByLabel('Beginn: Uhrzeit (freiwillig)').fill('10:00');
 	await page.getByLabel('Ende: Uhrzeit angeben').click();
-	await page.getByLabel('Ende: Uhrzeit (optional)').fill('16:00');
+	await page.getByLabel('Ende: Uhrzeit (freiwillig)').fill('16:00');
 	// the address is required when creating – the event is published at the end
 	await page.getByRole('button', { name: 'Weiter zum Anmeldeformular' }).click();
 	await expect(page.getByText('Bitte wähle den Ort aus den Suchergebnissen.')).toBeVisible();

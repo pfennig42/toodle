@@ -9,6 +9,15 @@ import {
 	setPassword
 } from './helpers';
 
+// Login mails are limited per network: each test comes from its own address, so the
+// limit is what a test checks, not what the earlier tests used up.
+let nextAddress = 0;
+test.use({
+	// eslint-disable-next-line no-empty-pattern -- Playwright wants the fixtures argument destructured
+	extraHTTPHeaders: async ({}, use) =>
+		use({ 'X-Forwarded-For': `198.51.100.${(process.pid + nextAddress++) % 250}` })
+});
+
 test('email first: new people get a link, accounts with a password are asked for it', async ({
 	browser,
 	page
@@ -40,7 +49,7 @@ test('email first: new people get a link, accounts with a password are asked for
 
 	await password.fill('falsch-falsch');
 	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-	await expect(page.getByRole('alert')).toHaveText(/Das Passwort stimmt nicht/);
+	await expect(page.getByRole('alert')).toHaveText(/Das Passwort ist leider falsch/);
 	await expect(page.getByText(anna.email)).toBeVisible();
 
 	// "change" goes back to step one
@@ -140,7 +149,7 @@ test('the login link logs you in straight away – a plain fetch (mail scanner) 
 	// used up now
 	await fresh.goto(link.pathname + link.search);
 	await expect(
-		fresh.getByRole('heading', { name: 'Dieser Link ist schon verbraucht' })
+		fresh.getByRole('heading', { name: 'Der Link ist nicht mehr gültig' })
 	).toBeVisible();
 });
 
@@ -167,7 +176,8 @@ test('the code from the mail logs you in right here – after a few wrong tries 
 		.locator('p', { hasText: 'Schon ein Konto?' })
 		.getByRole('link', { name: 'Anmelden' })
 		.click();
-	await ready(page);
+	// the login view is a client-side navigation: wait for it, not just for hydration
+	await expect(page.getByRole('heading', { name: 'Willkommen zu Herbstfest!' })).toBeVisible();
 	await page.getByLabel('E-Mail', { exact: true }).fill(paula.email);
 	await page.getByRole('button', { name: 'Weiter' }).click();
 	await expect(page.getByRole('heading', { name: 'Schau in dein Postfach' })).toBeVisible();

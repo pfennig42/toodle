@@ -51,9 +51,16 @@ export function tileUrl(t: { z: number; x: number; y: number }, template = TILE_
 }
 
 export async function getTile(t: { z: number; x: number; y: number }, now = Date.now()) {
-	const key = `${t.z}/${t.x}/${t.y}`;
+	return cached(`${t.z}/${t.x}/${t.y}`, tileUrl(t), now);
+}
+
+/**
+ * One file from a tile server, through the shared cache and the shared hourly budget – the
+ * raster tiles above as well as the vector map (`map-proxy.ts`).
+ */
+export async function cached(key: string, url: string, now = Date.now(), maxAge = CACHE_MS) {
 	const hit = cache.get(key);
-	if (hit && now - hit.at < CACHE_MS) {
+	if (hit && now - hit.at < maxAge) {
 		// most recently used last – the oldest go first
 		cache.delete(key);
 		cache.set(key, hit);
@@ -64,7 +71,7 @@ export async function getTile(t: { z: number; x: number; y: number }, now = Date
 		if (hit) return hit;
 		throw new TileBusyError('Tile budget for this hour used up');
 	}
-	const res = await fetch(tileUrl(t), {
+	const res = await fetch(url, {
 		headers: { 'user-agent': userAgent() },
 		signal: AbortSignal.timeout(8000)
 	});

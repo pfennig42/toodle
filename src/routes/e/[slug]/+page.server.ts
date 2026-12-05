@@ -38,6 +38,8 @@ import {
 import { eventDays } from '#lib/server/planning.js';
 import { attendeeList, canSeeAttendees } from '#lib/server/attendees.js';
 import { normalizeEmail } from '#lib/server/auth/validation.js';
+import { loadRideData } from '#lib/server/rides.js';
+import { rideOutlook } from '#lib/server/rides-page.js';
 import { dropGuestReply, guestReplyFromCookie, saveGuestReply } from '#lib/server/guest-replies.js';
 import { parseAnswers, parseTravel } from '#lib/server/registration-rules.js';
 import {
@@ -108,6 +110,20 @@ function countDrivers(eventId: string) {
 			)
 			.get()?.n ?? 0
 	);
+}
+
+function outlookFor(e: Event, userId: string) {
+	const travel = listFields(e.id).find((f) => f.type === 'travel');
+	if (!travel || e.lat === null || e.lon === null) return null;
+	const { participants, links } = loadRideData(e.id);
+	return rideOutlook({
+		eventPoint: { lat: e.lat, lon: e.lon },
+		rideVisibility: e.rideVisibility,
+		participants,
+		links,
+		me: participants.find((p) => p.userId === userId) ?? null,
+		directions: travel.config.directions ?? ['to', 'from']
+	});
 }
 
 /**
@@ -275,6 +291,8 @@ export const load: PageServerLoad = ({ params, locals, url, cookies }) => {
 			.filter((n): n is string => !!n),
 		going: countActiveRegistrations(e.id),
 		drivers: countDrivers(e.id),
+		/** registered: the next step with the rides, in one line */
+		rideOutlook: reg?.status === 'active' ? outlookFor(e, me!.id) : null,
 		isOrganizer: organizer,
 		loggedIn: !!me,
 		// full – or people are already waiting: newcomers queue up behind them

@@ -1,9 +1,9 @@
 /**
  * Texts of the start page (/ when logged out) and of /about. Longer prose than the rest of the
  * app, so it lives here per language instead of in single message keys.
- * The start page: a few personal lines, a picture, the example, and plainly what happens to
+ * The start page: a few personal lines, the demo film, the example, and plainly what happens to
  * data and how the matching works. Features, fit and questions are on /about.
- * English is the source for new texts; the German version is translated by hand.
+ * English is the source for new texts; the German version is translated from it.
  * Style: short sentences, concrete, first person where it's personal, no sales pitch.
  */
 import type { Locale } from './paraglide/runtime.js';
@@ -13,8 +13,8 @@ export type Linked = { before: string; link: string; after: string };
 
 export type Home = {
 	intro: { title: string; text: string; signature: string; cta: string; demo: string };
-	/** what the animation shows, for screen readers – and its legend */
-	scene: { label: string; driver: string; seeker: string; event: string };
+	/** what the demo film shows, for screen readers */
+	video: string;
 	steps: { title: string; items: string[] };
 	data: { title: string; items: string[] };
 	matching: { title: string; items: string[] };
@@ -30,13 +30,8 @@ const enHome: Home = {
 		cta: 'Create an event',
 		demo: 'Try the example'
 	},
-	scene: {
-		label:
-			'A map: two cars drive to the event and pick up three people on the way who need a ride.',
-		driver: 'drives',
-		seeker: 'needs a ride',
-		event: 'the event'
-	},
+	video:
+		'A short film: Anne creates a wine festival and adds her own question; the rides come with it. Lena signs up and says she needs a ride. Everyone who signed up appears on a map, and Lena rides with Kemal, who drives right past.',
 	steps: {
 		title: 'How it works',
 		items: [
@@ -49,7 +44,7 @@ const enHome: Home = {
 		title: 'What happens to your data',
 		items: [
 			'Stored: name, e-mail address, the days you come, your answers, and for each trip a starting point and a rough time.',
-			'Other guests see the town or district of your starting point, never the address. Contact details are only shown to people at the same event.',
+			'Other guests see the town or district of your starting point and, on the map, a point rounded to a 500 m square. Never the address. Contact details are only shown to people at the same event.',
 			'Registrations are deleted one year after the event. You can delete your account at any time.',
 			'No analytics, no ads, no external scripts or fonts. The Content Security Policy only allows this server, which you can check in your browser.'
 		]
@@ -78,9 +73,45 @@ export type About = {
 
 export type Landing = { home: Home; about: About };
 
+const deHome: Home = {
+	intro: {
+		title: 'Anmeldung für Veranstaltungen, mit Fahrgemeinschaften gleich dabei.',
+		text: 'Ich habe toodle für Veranstaltungen gebaut, zu denen man ohne Auto schlecht hinkommt: ein Zeltlager, ein Vereinswochenende, eine Hochzeit auf dem Land. Wer sich anmeldet, sagt auch, wo die Fahrt losgeht und ob im Auto noch Platz ist. Dann sehen alle, wer wen mitnehmen könnte.',
+		signature: 'pfennig',
+		cta: 'Veranstaltung anlegen',
+		demo: 'Beispiel ausprobieren'
+	},
+	video:
+		'Ein kurzer Film: Anne legt ein Weinfest an und fügt eine eigene Frage hinzu, die Mitfahrten sind schon dabei. Lena meldet sich an und sagt, dass sie eine Mitfahrt sucht. Alle Angemeldeten erscheinen auf einer Karte, und Lena fährt bei Kemal mit, der direkt an ihr vorbeifährt.',
+	steps: {
+		title: 'So funktioniert es',
+		items: [
+			'Du legst die Veranstaltung an: Titel, Ort, Termin. Eigene Fragen kannst du dazunehmen, wenn du welche brauchst.',
+			'Du teilst den Link. Gäste melden sich ohne Konto an.',
+			'Alle Angemeldeten sehen, wer auf ihrem Weg liegt, und melden sich direkt beieinander. toodle bucht keine Plätze.'
+		]
+	},
+	data: {
+		title: 'Was mit deinen Daten passiert',
+		items: [
+			'Gespeichert werden: Name, E-Mail-Adresse, an welchen Tagen du kommst, deine Antworten und für jede Fahrt ein Startpunkt und eine ungefähre Uhrzeit.',
+			'Andere Gäste sehen den Ort oder Stadtteil, an dem deine Fahrt losgeht, und auf der Karte einen Punkt, der auf ein 500‑m‑Quadrat gerundet ist. Nie die Adresse. Kontaktwege sehen nur Leute derselben Veranstaltung.',
+			'Anmeldungen werden ein Jahr nach der Veranstaltung gelöscht. Dein Konto kannst du jederzeit löschen.',
+			'Keine Statistik-Tools, keine Werbung, keine fremden Skripte oder Schriften. Die Content Security Policy lässt nur diesen Server zu, das kannst du im Browser nachprüfen.'
+		]
+	},
+	matching: {
+		title: 'Wie toodle Fahrten zusammenbringt',
+		items: [
+			'Umwege werden aus der Entfernung geschätzt: Luftlinie × 1,3 bei 60 km/h. Betreibt eine Instanz einen eigenen OSRM-Server, rechnet toodle stattdessen mit echten Fahrzeiten.',
+			'Die Adresssuche läuft über diesen Server zu Photon (komoot), Kartenkacheln kommen auf demselben Weg von OpenStreetMap. Die Dienste bekommen den Suchbegriff oder den Kartenausschnitt, aber nicht deine IP-Adresse.'
+		]
+	},
+	more: 'Funktionen und Fragen'
+};
+
 const de: Landing = {
-	// TODO(translate): German start page – the English source is used until it's translated.
-	home: enHome,
+	home: deHome,
 	about: {
 		title: 'Über toodle',
 		intro:
@@ -139,7 +170,7 @@ const de: Landing = {
 		privacy: {
 			title: 'Daten',
 			items: [
-				'Andere Teilnehmende sehen nur Ort oder Stadtteil, nie deine Adresse.',
+				'Andere Teilnehmende sehen Ort oder Stadtteil und auf der Karte einen auf 500 m gerundeten Punkt, nie deine Adresse.',
 				'Kontaktwege sehen nur Teilnehmende derselben Veranstaltung.',
 				'Login per Link in der Mail. Ein Passwort ist freiwillig.',
 				'Dein Konto samt Anmeldungen kannst du jederzeit selbst löschen.'
@@ -161,7 +192,7 @@ const de: Landing = {
 				},
 				{
 					q: 'Wer sieht, von wo ich komme?',
-					a: 'Die Orga und, je nach Einstellung der Veranstaltung, die anderen Teilnehmenden. Angezeigt wird nur der Ort oder Stadtteil, nie deine Adresse. Im Anmeldeformular steht, wer deine Fahrt sieht.'
+					a: 'Die Orga und, je nach Einstellung der Veranstaltung, die anderen Teilnehmenden. Angezeigt werden der Ort oder Stadtteil und auf der Karte ein Punkt, der auf ein 500‑m‑Quadrat gerundet ist, nie deine Adresse. Im Anmeldeformular steht, wer deine Fahrt sieht.'
 				},
 				{
 					q: 'Bucht toodle Plätze oder teilt mich einem Auto zu?',
@@ -177,6 +208,8 @@ const de: Landing = {
 };
 
 // TODO en/fr/nl: translate once the German text is settled; until then German is shown.
-const texts: Partial<Record<Locale, Landing>> = { de };
+/* English start page for everyone but German; the about page exists in German only so far. */
+const en: Landing = { ...de, home: enHome };
+const texts: Partial<Record<Locale, Landing>> = { de, en };
 
-export const landing = (locale: Locale): Landing => texts[locale] ?? de;
+export const landing = (locale: Locale): Landing => texts[locale] ?? en;
