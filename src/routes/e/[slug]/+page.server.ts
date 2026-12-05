@@ -362,10 +362,9 @@ export const actions: Actions = {
 		// Not logged in: a guest, who gives name and e-mail at the end of the form.
 		const guest = me ? null : parseGuest(form);
 		const guestBack = guest && { guestName: guest.name, guestEmail: guest.email };
-		if (
-			guest &&
-			(!guestsPerIp.take(getClientAddress()) || (guest.ok && !guestsPerEmail.take(guest.email)))
-		)
+		// Every attempt counts per device; per address only what reaches it – a confirmation, or
+		// „already signed up“. Fixing a mistake in the form must not use up the address's tries.
+		if (guest && !guestsPerIp.take(getClientAddress()))
 			return fail(429, { error: 'rate' as const, answer: 'yes' as const, ...guestBack });
 		// a known address: its account – but this device is not logged in (see guestAccount)
 		const knownId =
@@ -379,8 +378,10 @@ export const actions: Actions = {
 		const isWaiting = existing?.status === 'waitlisted';
 		// Somebody typing an address must not be able to change that person's registration –
 		// nor bring back one they withdrew.
-		if (guest && existing)
-			return fail(400, { error: 'guest_taken' as const, answer: 'yes' as const, ...guestBack });
+		if (guest?.ok && existing)
+			return guestsPerEmail.take(guest.email)
+				? fail(400, { error: 'guest_taken' as const, answer: 'yes' as const, ...guestBack })
+				: fail(429, { error: 'rate' as const, answer: 'yes' as const, ...guestBack });
 
 		// New registrations only while open – onto the waiting list when the event is full.
 		// Existing ones (also waiting) may update travel details until the end.
@@ -470,6 +471,9 @@ export const actions: Actions = {
 			});
 		}
 
+		if (guest?.ok && !guestsPerEmail.take(guest.email))
+			return fail(429, { error: 'rate' as const, answer: 'yes' as const, ...guestBack });
+
 		let uid: string;
 		let ownsAccount = !!me; // may add places and contacts to the profile
 		if (guest?.ok) {
@@ -544,7 +548,6 @@ export const actions: Actions = {
 				},
 				...back
 			});
-		if (email && !guestsPerEmail.take(email)) return fail(429, { error: 'rate' as const, ...back });
 
 		// The earlier answer – the account's (logged in, or the typed address) or this device's.
 		const knownId = email
@@ -553,7 +556,10 @@ export const actions: Actions = {
 		const userId = me?.id ?? knownId;
 		const existing = userId ? getRegistration(e.id, userId) : null;
 		// typing an address must not change somebody else's answer
-		if (!me && existing) return fail(400, { error: 'guest_taken' as const, ...back });
+		if (!me && existing)
+			return email && guestsPerEmail.take(email)
+				? fail(400, { error: 'guest_taken' as const, ...back })
+				: fail(429, { error: 'rate' as const, ...back });
 		const before = me ? existing : email ? null : guestReplyFromCookie(e.id, cookies);
 
 		const days = multiDays(e);
@@ -593,6 +599,8 @@ export const actions: Actions = {
 			// a place is free: the waiting list moves up
 			if (was === 'active') void notifyPromoted(e.id, promoteWaitlist(e.id));
 		} else if (email) {
+			// counted only now, when it reaches the address (see register)
+			if (!guestsPerEmail.take(email)) return fail(429, { error: 'rate' as const, ...back });
 			const account = guestAccount(name!, email, locals.locale);
 			saveReply({
 				eventId: e.id,

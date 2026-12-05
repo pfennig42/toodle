@@ -102,6 +102,29 @@ test('guests register without an account – name and e-mail at the end', async 
 	await expect(page).toHaveURL(new RegExp(`/e/${slug}/rides`));
 });
 
+test('fixing mistakes in the form does not use up the tries of the address', async ({
+	page,
+	browser
+}) => {
+	const slug = await organizerEvent(browser, 'Winterfreizeit');
+	await startAsGuest(page, slug);
+	const email = uniqueEmail('korrektur');
+	await page.getByLabel('Name', { exact: true }).fill('Kora Korrektur');
+	await page.getByLabel('E-Mail', { exact: true }).fill(email);
+
+	// how they come is still missing – sent anyway, more often than an address may get mail
+	for (let i = 0; i < 4; i++) {
+		await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+		await expect(page.getByText(/Bitte gib an, wie du an- und abreist/).first()).toBeVisible();
+		await expect(page.getByText('Du hast es zu oft versucht', { exact: false })).toHaveCount(0);
+	}
+
+	await answerQuestions(page);
+	await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+	await expect(page.getByText('Du bist dabei!')).toBeVisible();
+	expect(outbox(email)).toHaveLength(1);
+});
+
 test('a known e-mail: registered for that account, but this device is not logged in', async ({
 	page,
 	browser
