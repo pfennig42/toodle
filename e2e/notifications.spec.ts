@@ -106,6 +106,20 @@ test('confirmation, ride hints, ride links, reminders and unsubscribing', async 
 	await page.waitForTimeout(2000);
 	expect(outbox(udo.email).filter((m) => m.subject.startsWith('Wie kommst'))).toHaveLength(1);
 
+	// the button logs in right away (magic link) – no second login from the mail
+	const reminder = outbox(udo.email).find((m) => m.subject.startsWith('Wie kommst'))!.text;
+	const magic = /Reise eintragen: (\S+)/.exec(reminder)![1];
+	expect(magic).toContain('/auth/link?token=');
+	const udoElsewhere = await (await browser.newContext()).newPage();
+	await udoElsewhere.goto(magic);
+	await udoElsewhere.waitForURL(`**/e/${soon}`);
+	await expect(udoElsewhere.getByRole('link', { name: 'Profil' }).first()).toBeVisible();
+	// clicked again shortly before the event on yet another device: logged in again, no detour
+	const udoPhone = await (await browser.newContext()).newPage();
+	await udoPhone.goto(magic);
+	await udoPhone.waitForURL(`**/e/${soon}`);
+	await expect(udoPhone.getByRole('link', { name: 'Profil' }).first()).toBeVisible();
+
 	// --- unsubscribe link works without login; profile reflects it
 	const url = /Mitfahr-Hinweise abbestellen: (\S+)/.exec(hint.text)![1];
 	const anon = await (await browser.newContext()).newPage();

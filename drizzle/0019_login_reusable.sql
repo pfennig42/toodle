@@ -1,0 +1,1 @@
+ALTER TABLE `login_token` ADD `reusable` integer DEFAULT false NOT NULL;

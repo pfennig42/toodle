@@ -4,16 +4,22 @@ import {
 	consumeLoginToken,
 	createSession,
 	destroySession,
-	isLoginTokenUsable
+	isLoginTokenUsable,
+	loginTokenTarget
 } from '#lib/server/auth/index.js';
 import type { Actions, PageServerLoad } from './$types';
 
 // GET never uses up the single-use token: mail scanners prefetch links. The page submits
 // itself right away via JavaScript (scanners fetching plain HTML don't); the button is
 // only the fallback without JavaScript.
-export const load: PageServerLoad = ({ url }) => {
+export const load: PageServerLoad = ({ url, locals }) => {
 	const token = url.searchParams.get('token') ?? '';
-	return { token, valid: token !== '' && isLoginTokenUsable(token) };
+	if (token !== '' && isLoginTokenUsable(token)) return { token, valid: true, next: null };
+	// Used or expired (a reminder clicked twice): whoever is already logged in as the owner
+	// simply goes on; everybody else logs in again and still lands on the same page.
+	const target = token ? loginTokenTarget(token) : null;
+	if (target && locals.user?.email === target.email) redirect(303, target.next ?? '/');
+	return { token, valid: false, next: target?.next ?? null };
 };
 
 export const actions: Actions = {

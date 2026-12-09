@@ -71,6 +71,8 @@ export const loginToken = sqliteTable(
 		codeHash: text('code_hash'),
 		/** wrong codes tried – the code stops working after a few */
 		codeAttempts: integer('code_attempts').notNull().default(0),
+		/** links in reminder mails: log in on every click until expiry, not just once */
+		reusable: integer('reusable', { mode: 'boolean' }).notNull().default(false),
 		createdAt: createdAt()
 	},
 	(t) => [index('login_token_email_idx').on(t.email)]

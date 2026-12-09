@@ -7,6 +7,10 @@
 	let { data, form }: PageProps = $props();
 	let formEl: HTMLFormElement | undefined = $state();
 	let auto = $state(false);
+	// a used/expired reminder link still leads to its page after logging in again
+	const loginHref = $derived(
+		resolve('/login') + (data.next ? `?next=${encodeURIComponent(data.next)}` : '')
+	);
 
 	// Log in straight away – no extra click. Without JavaScript the button stays.
 	onMount(() => {
@@ -34,7 +38,8 @@
 	{:else}
 		<h1>{m.link_invalid_title()}</h1>
 		<p>{m.link_invalid_text()}</p>
-		<a class="btn btn-primary" href={resolve('/login')}>{m.link_request_new()}</a>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus query -->
+		<a class="btn btn-primary" href={loginHref}>{m.link_request_new()}</a>
 	{/if}
 </section>
 

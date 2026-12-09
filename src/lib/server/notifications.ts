@@ -20,6 +20,7 @@ import {
 	type Event,
 	type NotificationKind
 } from './db/schema.js';
+import { createMailLoginToken } from './auth/index.js';
 import { eventIcs } from './ics.js';
 import { withLocale } from './locale-context.js';
 import { renderMail, trySendMail, type Mail } from './mail.js';
@@ -178,6 +179,20 @@ function orgaReply(e: Event, footer: string, rides = false) {
 }
 
 const path = (url: string) => url.slice(ORIGIN.length) || '/';
+
+const DAY = 24 * 60 * 60 * 1000;
+/** a forwarded or leaked reminder must not open the account for longer than this */
+const MAIL_LOGIN_MAX_DAYS = 14;
+
+/**
+ * A button that logs the recipient straight in and opens `url` (magic link, see auth) – on every
+ * click until the day after the event, but at most MAIL_LOGIN_MAX_DAYS after sending.
+ */
+function loginUrl(u: Recipient, e: Event, url: string) {
+	const until = Math.min(e.endsAt.getTime() + DAY, Date.now() + MAIL_LOGIN_MAX_DAYS * DAY);
+	const token = createMailLoginToken(u.email, path(url), new Date(until));
+	return `${ORIGIN}/auth/link?token=${encodeURIComponent(token)}`;
+}
 
 /** Calendar entry – the same UID every time, so calendars update an entry made earlier. */
 function icsAttachment(e: Event) {
@@ -793,7 +808,7 @@ async function travelReminders(e: Event, now: Date) {
 						m.mail_reminder_text({ title: e.title }),
 						...(drivers ? [m.mail_reminder_drivers({ count: drivers })] : [])
 					],
-					action: { label: m.mail_reminder_button(), url: eventUrl(e) },
+					action: { label: m.mail_reminder_button(), url: loginUrl(u, e, eventUrl(e)) },
 					footer: reply.footer,
 					unsubscribe: {
 						label: m.mail_unsubscribe_reminders(),
@@ -886,8 +901,8 @@ async function eventSoonReminders(e: Event, now: Date) {
 					],
 					items: travel,
 					action: dirs.length
-						? { label: m.mail_button_rides(), url: ridesUrl(e) }
-						: { label: m.mail_button_event(), url: eventUrl(e) },
+						? { label: m.mail_button_rides(), url: loginUrl(u, e, ridesUrl(e)) }
+						: { label: m.mail_button_event(), url: loginUrl(u, e, eventUrl(e)) },
 					footer: reply.footer,
 					unsubscribe: {
 						label: m.mail_unsubscribe_reminders(),
@@ -948,7 +963,7 @@ async function maybeReminders(e: Event, now: Date) {
 						m.mail_maybe_text({ title: e.title }),
 						...(deadline ? [deadline] : [])
 					],
-					action: { label: m.mail_maybe_button(), url: eventUrl(e) },
+					action: { label: m.mail_maybe_button(), url: loginUrl(u, e, eventUrl(e)) },
 					footer: reply.footer,
 					unsubscribe: {
 						label: m.mail_unsubscribe_reminders(),

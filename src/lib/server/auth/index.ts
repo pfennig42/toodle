@@ -1,5 +1,5 @@
 import type { Cookies } from '@sveltejs/kit';
-import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import { randomInt, timingSafeEqual } from 'node:crypto';
 import { dev } from '$app/env';
 import { db } from '../db/index.js';
@@ -101,19 +101,45 @@ export function createLoginToken(
 	email: string,
 	next: string | null
 ): { token: string; code: string } {
-	const token = generateToken();
 	const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+	const token = insertLoginToken(
+		email,
+		next,
+		codeHash(email, code),
+		LOGIN_TOKEN_MINUTES * 60 * 1000
+	);
+	return { token, code };
+}
+
+/**
+ * A magic link for a reminder mail: the button logs the recipient in and lands on `next` – on
+ * every click, until `expiresAt` (the end of the event). People click reminders again just before
+ * the event, maybe on another device; asking them to log in again there would be odd.
+ */
+export function createMailLoginToken(email: string, next: string, expiresAt: Date): string {
+	return insertLoginToken(email, next, null, expiresAt.getTime() - Date.now(), true);
+}
+
+function insertLoginToken(
+	email: string,
+	next: string | null,
+	code: string | null,
+	ms: number,
+	reusable = false
+) {
+	const token = generateToken();
 	db.delete(loginToken).where(lt(loginToken.expiresAt, new Date())).run();
 	db.insert(loginToken)
 		.values({
 			id: hashToken(token),
 			email,
 			next,
-			codeHash: codeHash(email, code),
-			expiresAt: new Date(Date.now() + LOGIN_TOKEN_MINUTES * 60 * 1000)
+			codeHash: code,
+			reusable,
+			expiresAt: new Date(Date.now() + ms)
 		})
 		.run();
-	return { token, code };
+	return token;
 }
 
 function findUsableToken(token: string) {
@@ -123,7 +149,7 @@ function findUsableToken(token: string) {
 		.where(
 			and(
 				eq(loginToken.id, hashToken(token)),
-				isNull(loginToken.usedAt),
+				or(isNull(loginToken.usedAt), eq(loginToken.reusable, true)),
 				gt(loginToken.expiresAt, new Date())
 			)
 		)
@@ -132,6 +158,16 @@ function findUsableToken(token: string) {
 
 export function isLoginTokenUsable(token: string): boolean {
 	return findUsableToken(token) !== undefined;
+}
+
+/** Who a token was for and where it leads – also once used or expired (to forward the owner). */
+export function loginTokenTarget(token: string): { email: string; next: string | null } | null {
+	const row = db
+		.select({ email: loginToken.email, next: loginToken.next })
+		.from(loginToken)
+		.where(eq(loginToken.id, hashToken(token)))
+		.get();
+	return row ?? null;
 }
 
 type LoginResult = { user: User; next: string | null } | null;

@@ -146,10 +146,13 @@ test('the login link logs you in straight away – a plain fetch (mail scanner) 
 	await expect(fresh.getByRole('heading', { name: 'Meine Veranstaltungen' })).toBeVisible();
 	await expect(fresh.getByText('du bist angemeldet')).toHaveCount(0);
 
-	// used up now
+	// used up now – the owner, already logged in, simply goes on; anybody else is turned away
 	await fresh.goto(link.pathname + link.search);
+	await expect(fresh).toHaveURL('/');
+	const other = await browser.newPage();
+	await other.goto(link.pathname + link.search);
 	await expect(
-		fresh.getByRole('heading', { name: 'Der Link ist nicht mehr gültig' })
+		other.getByRole('heading', { name: 'Der Link ist nicht mehr gültig' })
 	).toBeVisible();
 });
 
