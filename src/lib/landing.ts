@@ -1,7 +1,7 @@
 /**
  * Texts of the start page (/ when logged out) and of /about. Longer prose than the rest of the
  * app, so it lives here per language instead of in single message keys.
- * The start page: a few personal lines, the demo film, the example, and plainly what happens to
+ * The start page: a short description, the demo film, the example, and plainly what happens to
  * data and how the matching works. Features, fit and questions are on /about.
  * English is the source for new texts; the German version is translated from it.
  * Style: short sentences, concrete, first person where it's personal, no sales pitch.
@@ -12,7 +12,7 @@ import type { Locale } from './paraglide/runtime.js';
 export type Linked = { before: string; link: string; after: string };
 
 export type Home = {
-	intro: { title: string; text: string; signature: string; cta: string; demo: string };
+	intro: { title: string; text: string; cta: string; demo: string };
 	/** what the demo film shows, for screen readers */
 	video: string;
 	steps: { title: string; items: string[] };
@@ -25,8 +25,7 @@ export type Home = {
 const enHome: Home = {
 	intro: {
 		title: 'Event sign-up with carpooling built in.',
-		text: "I built toodle for events that are hard to reach without a car: a youth camp, a club weekend, a wedding in the countryside. When people sign up, they also say where they're starting from and whether they have room in their car. Then everyone can see who could take whom.",
-		signature: 'pfennig',
+		text: "Guests sign up for your event as usual and can say right away where they're starting from and whether they have free seats in their car. toodle brings this together and shows who can give whom a ride. That makes travelling there together easy, especially for events that are hard to reach without a car.",
 		cta: 'Create an event',
 		demo: 'Try the example'
 	},
@@ -76,8 +75,7 @@ export type Landing = { home: Home; about: About };
 const deHome: Home = {
 	intro: {
 		title: 'Anmeldung für Veranstaltungen, mit Fahrgemeinschaften gleich dabei.',
-		text: 'Ich habe toodle für Veranstaltungen gebaut, zu denen man ohne Auto schlecht hinkommt: ein Zeltlager, ein Vereinswochenende, eine Hochzeit auf dem Land. Wer sich anmeldet, sagt auch, wo die Fahrt losgeht und ob im Auto noch Platz ist. Dann sehen alle, wer wen mitnehmen könnte.',
-		signature: 'pfennig',
+		text: 'Gäste melden sich ganz normal zu deiner Veranstaltung an und können direkt angeben, von wo sie losfahren und ob sie noch Plätze im Auto frei haben. toodle bringt die Infos zusammen und zeigt, wer wen mitnehmen kann. So wird die gemeinsame Anreise ganz einfach – gerade bei Veranstaltungen, die sonst nur schwer ohne Auto zu erreichen sind.',
 		cta: 'Veranstaltung anlegen',
 		demo: 'Beispiel ausprobieren'
 	},

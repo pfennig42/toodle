@@ -7,7 +7,7 @@
 	import SocialMeta from './SocialMeta.svelte';
 
 	/**
-	 * The start page when logged out: who made it and why, a short film of how it works, the example,
+	 * The start page when logged out: what it does, a short film of how it works, the example,
 	 * and plainly what happens to data. No marketing devices; details on /about.
 	 */
 	const t = $derived(landing(getLocale()).home);
@@ -19,7 +19,6 @@
 	<section class="intro">
 		<h1>{t.intro.title}</h1>
 		<p>{t.intro.text}</p>
-		<p class="signature">{t.intro.signature}</p>
 		<p class="actions">
 			<a class="btn btn-primary" href={resolve('/events/new')}>{t.intro.cta}</a>
 			<a class="btn" href={resolve('/demo')}>{t.intro.demo}</a>
@@ -86,14 +85,6 @@
 
 	h2 {
 		font-size: var(--fs-headline);
-	}
-
-	.signature {
-		color: var(--text-muted);
-	}
-
-	.signature::before {
-		content: '— ';
 	}
 
 	.actions {

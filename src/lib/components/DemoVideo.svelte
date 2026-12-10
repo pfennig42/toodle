@@ -7,7 +7,8 @@
 	 * light or dark like the page, upright on phones and wide from 40rem on. Which one only the
 	 * browser knows, so the film comes in after the page has loaded; until then the box already
 	 * has its size. It plays muted in a loop while it's on screen; with reduced motion it waits
-	 * for a tap on play.
+	 * for a tap on play. It always shows controls, so it can be started by hand where the
+	 * browser won't autoplay (e.g. power saving).
 	 */
 	let { lang, label }: { lang: string; label: string } = $props();
 
