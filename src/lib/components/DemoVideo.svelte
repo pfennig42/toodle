@@ -67,10 +67,11 @@
 				loop
 				playsinline
 				preload={still ? 'none' : 'auto'}
-				controls={still}
+				controls
 			>
-				<source src={asset(`${name}.webm`)} type="video/webm" />
+				<!-- MP4 first: Vivaldi on Linux picks the VP9 WebM and then stalls -->
 				<source src={asset(`${name}.mp4`)} type="video/mp4" />
+				<source src={asset(`${name}.webm`)} type="video/webm" />
 			</video>
 		{/key}
 	{/if}
