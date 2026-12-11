@@ -715,7 +715,12 @@ type MapLike = {
 	getLayer(id: string): unknown;
 	setLayoutProperty(id: string, k: string, v: string): void;
 	project(p: [number, number]): { x: number; y: number };
-	easeTo(o: { center: [number, number]; zoom: number; duration: number }): void;
+	easeTo(o: {
+		center: [number, number];
+		zoom: number;
+		duration: number;
+		easing?: (t: number) => number;
+	}): void;
 	jumpTo(o: { center: [number, number]; zoom: number }): void;
 	fitBounds(
 		b: [[number, number], [number, number]],
@@ -1171,20 +1176,39 @@ test('demo video', async ({ page, context }, testInfo) => {
 
 	// 0 · the opening picture, which the start page also shows before the film plays
 	pace(1);
+	// The glide of scene 1 starts already now, behind the picture: while recording, the first
+	// frame of a map move stalls for ~0.3 s, and here that's under a still picture. Until the
+	// picture is gone the map only creeps; then it glides in like maplibre's own easeTo.
+	await page.evaluate(
+		({ lat, lon, hold, glide }) => {
+			// CSS `ease`, maplibre's default: cubic-bezier(0.25, 0.1, 0.25, 1)
+			const bezier = (x: number) => {
+				let t = x; // Newton: find t with bx(t) = x
+				for (let i = 0; i < 8; i++) {
+					const bx = 0.75 * t * (1 - t) ** 2 + 0.75 * t ** 2 * (1 - t) + t ** 3;
+					if (Math.abs(bx - x) < 1e-5) break;
+					t -= (bx - x) / Math.max(0.75 * (1 - t) ** 2 + 2.25 * t ** 2, 1e-6);
+				}
+				return 0.3 * t * (1 - t) ** 2 + 3 * t ** 2 * (1 - t) + t ** 3;
+			};
+			const split = hold / (hold + glide);
+			const creep = 0.06; // of the way, while the picture is on
+			(document.querySelector('.rides-map') as MapBox).map!.easeTo({
+				center: [lon, lat],
+				zoom: 9.6,
+				duration: hold + glide,
+				easing: (t) =>
+					t < split ? (creep * t) / split : creep + (1 - creep) * bezier((t - split) / (1 - split))
+			});
+		},
+		{ ...VENUE, hold: 2700, glide: 3800 }
+	);
 	await pause(page, 2200);
 	await openerOut(page);
 	await pause(page, 500);
 
-	// 1 · the hook: the venue somewhere in the green, a few quick questions – then, below, the problem
-	await page.evaluate(
-		({ lat, lon }) =>
-			(document.querySelector('.rides-map') as MapBox).map!.easeTo({
-				center: [lon, lat],
-				zoom: 9.6,
-				duration: 3800
-			}),
-		VENUE
-	);
+	// 1 · the hook: the venue somewhere in the green (gliding in since the opening picture), a
+	// few quick questions – then, below, the problem
 	await pause(page, 500);
 	for (const hook of TEXT.hooks) {
 		await caption(page, hook);

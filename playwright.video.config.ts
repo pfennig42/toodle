@@ -35,6 +35,10 @@ export default defineConfig({
 				viewport: VIEW,
 				deviceScaleFactor: SCALE,
 				colorScheme: theme,
+				// the map on the graphics card, not in software (SwiftShader): otherwise every frame
+				// of a zoom takes 100–200 ms to draw and the film stutters there. Without a GPU
+				// Chrome falls back to software by itself.
+				launchOptions: { args: ['--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu'] },
 				// recorded by the film itself, at full resolution (demo.video.ts)
 				video: 'off'
 			}
