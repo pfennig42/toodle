@@ -805,7 +805,7 @@
 	"demo_reset": "Reset the example",
 	"og_description": "Event sign-up where carpools find themselves. Free, no account needed for guests.",
 	"og_event_more": "Sign up and find a ride with toodle.",
-	"og_image_alt": "A map where two cars pick people up on their way to an event.",
+	"og_image_alt": "The toodle logo: a calendar page on wheels.",
 	"public_seats": "{count} people have room in their car.",
 	"public_seats_one": "One person has room in their car.",
 	"public_seats_hint": "Once you’re registered, you’ll see who is on your way.",

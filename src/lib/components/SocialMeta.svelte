@@ -6,7 +6,7 @@
 
 	/**
 	 * What a shared link shows in messengers and social apps (Open Graph). One picture for all:
-	 * the map with cars picking people up – so every invitation explains toodle on the side.
+	 * the logo and the name (source: /dev/og).
 	 * Only pages that are meant to be shared use this (start page, event page, demo).
 	 */
 	let { title, description }: { title: string; description: string } = $props();

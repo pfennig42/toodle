@@ -805,7 +805,7 @@
 	"demo_reset": "Réinitialiser l’exemple",
 	"og_description": "L’inscription où les covoiturages se trouvent tout seuls. Gratuit, sans compte pour les invités.",
 	"og_event_more": "Inscris-toi et trouve un trajet avec toodle.",
-	"og_image_alt": "Une carte où deux voitures prennent des gens en route vers un événement.",
+	"og_image_alt": "Le logo de toodle : une page de calendrier sur roues.",
 	"public_seats": "{count} personnes ont de la place dans leur voiture.",
 	"public_seats_one": "Une personne a de la place dans sa voiture.",
 	"public_seats_hint": "Une fois inscrit, tu verras qui passe sur ton chemin.",
